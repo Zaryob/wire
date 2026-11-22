@@ -31,8 +31,11 @@ export const busIds = pages.map(page => page.id);
 
 function overview(href, isTr) {
   return `<p class="bus-lead">${isTr
-    ? 'Klasik CAN ve CAN FD çerçevelerini inceleyin, kayıtları tarayıcıda çözümleyin ve Linux üzerinde deneyler yapın.'
-    : 'Read Classical CAN and CAN FD frames, measure intervals in a capture, and reproduce the same observations with SocketCAN.'}</p>
+    ? 'Klasik CAN ve CAN FD çerçevelerini inceleyin, kayıtlardaki aralıkları ölçün ve Linux’ta SocketCAN ile örnek kayıt üretin.'
+    : 'Read Classical CAN and CAN FD frames, measure recorded intervals, and generate a sample capture with SocketCAN on Linux.'}</p>
+<p>${isTr
+    ? 'Çerçeve, kayıt ve donanım adımlarını sırayla izlemek için <a href="https://zaryob.github.io/ogrenme-rotalari/#can">CAN öğrenme rotasını</a> açın.'
+    : 'Follow the <a href="https://zaryob.github.io/en/learning-routes/#can">CAN learning route</a> for a sequence from frame reading to captures and hardware.'}</p>
 <section aria-labelledby="can-workspace-title">
   <h2 id="can-workspace-title">${isTr ? 'CAN çalışma alanı' : 'Explore CAN'}</h2>
   <ul class="bus-cards">${pages.slice(1).map((page, index) => `<li><a href="${href(page.id)}"><strong>${isTr ? page.tr : page.title}</strong><span>${isTr ? summariesTr[index] : page.description}</span></a></li>`).join('')}</ul>

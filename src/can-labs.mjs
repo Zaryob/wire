@@ -4,11 +4,11 @@ const physicalLayer = 'https://www.ti.com/lit/an/slla270/slla270.pdf';
 const bootConfig = 'https://www.raspberrypi.com/documentation/computers/config_txt.html';
 const overlays = 'https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README';
 const mcp2515 = 'https://www.microchip.com/en-us/product/MCP2515';
-const tracing = 'https://zaryob.github.io/execmap/rehberler/performans-analizine-giris.html';
+const tracingGuide = lang => `https://zaryob.github.io/execmap/${lang === 'tr' ? 'tr/' : ''}rehberler/performans-analizine-giris.html`;
 
 const code = commands => `<pre><code>${commands.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char])}</code></pre>`;
 
-export function canTroubleshooting({ href }) {
+export function canTroubleshooting({ href, lang }) {
   return `
 <p>Start with the interface state, then check what your capture can see. On physical hardware, do the electrical checks on an isolated bench.</p>
 <nav aria-label="Troubleshooting topics"><ul>
@@ -53,7 +53,7 @@ candump -e -d 'can0,0:0,#FFFFFFFF'`)}
 <section id="periodic-gaps">
 <h2>Investigate periodic gaps and capture loss</h2>
 <p>Save a timestamped capture and record its interface, timestamp source and any drop counts. In the <a href="${href('buses/can/analyzer')}">capture analyzer</a>, compare timestamps per interface, identifier width, identifier and frame type. An anomalous gap can come from source scheduling, bus access, retransmissions, filtering or loss in the receive path. Inspect socket drops and interface statistics and repeat at a lower sender rate. Compare with an independent capture if possible. A capture interval describes observed arrivals and does not on its own establish missed transmissions or bus utilization.</p>
-<p>Use the <a href="${href('buses/can/labs', 'periodicity')}">periodicity lab</a> to establish a virtual baseline before checking physical behavior. For application delays, compare observed intervals with process-side activity using <a href="${tracing}">Execmap's Linux runtime analysis guide</a>.</p>
+<p>Use the <a href="${href('buses/can/labs', 'periodicity')}">periodicity lab</a> to establish a virtual baseline before checking physical behavior. For application delays, compare observed intervals with process-side activity using <a href="${tracingGuide(lang)}" hreflang="${lang}">Execmap's Linux runtime analysis guide</a>.</p>
 </section>`;
 }
 
@@ -116,7 +116,7 @@ ${code(`cc -std=c11 -Wall -Wextra -Werror socketcan-lab.c -o socketcan-lab
 
 # Terminal B, within ten seconds
 ./socketcan-lab tx`)}
-<p>Expect <code>123#1122</code> in each terminal. TX output confirms that Linux accepted the write and RX confirms delivery to the receiving socket. Repeat with <code>strace -e trace=socket,bind,setsockopt,read,write ./socketcan-lab rx</code> in terminal A. Identify the CAN socket's file descriptor and follow it from <code>socket</code> to <code>bind</code> and the 16-byte frame read. If the receive times out, start it again and send within ten seconds. See <a href="${tracing}">Execmap's runtime analysis guide</a> to distinguish process activity from protocol evidence.</p>
+<p>Expect <code>123#1122</code> in each terminal. TX output confirms that Linux accepted the write and RX confirms delivery to the receiving socket. Repeat with <code>strace -e trace=socket,bind,setsockopt,read,write ./socketcan-lab rx</code> in terminal A. Identify the CAN socket's file descriptor and follow it from <code>socket</code> to <code>bind</code> and the 16-byte frame read. If the receive times out, start it again and send within ten seconds. See <a href="${tracingGuide(lang)}" hreflang="${lang}">Execmap's runtime analysis guide</a> to distinguish process activity from protocol evidence.</p>
 <p>After the virtual exercises, stop any remaining captures with Ctrl+C and delete the interface you created. Retain or remove the compiled binary and lab log as needed.</p>
 ${code('sudo ip link delete dev vcan-wire')}
 </section>
