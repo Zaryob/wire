@@ -5,7 +5,7 @@ import { canReference, canTools } from './can-tools.mjs';
 const pages = [
   { id: 'buses', title: 'Bus Atlas', tr: 'Veri Yolu Atlası',
     description: 'Explore CAN frames, analyze captures and reproduce experiments on virtual and physical CAN links.' },
-  { id: 'buses/can', title: 'CAN / CAN FD', tr: 'CAN / CAN FD',
+  { id: 'buses/can', title: 'CAN / CAN FD Reference', tr: 'CAN / CAN FD Başvurusu', nav: 'CAN / CAN FD', navTr: 'CAN / CAN FD',
     description: 'Classical CAN and ISO CAN FD frame structure, arbitration, CRC, ACK, fault confinement and bit timing.', render: canReference },
   { id: 'buses/can/analyzer', title: 'CAN Capture Analyzer', tr: 'CAN Kayıt Analiz Aracı', nav: 'Analyzer', navTr: 'Analiz aracı',
     description: 'Import candump logs and inspect CAN identifiers, frequency, timing, percentiles and jitter locally.', render: canAnalyzer },

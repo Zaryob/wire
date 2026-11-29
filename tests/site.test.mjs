@@ -373,3 +373,100 @@ test('the home page carries the Layers section, linked from every page, and the 
   assert.match(oldTr, /<meta name="robots" content="noindex">/);
   assert.match(oldTr, /location\.replace\("\/wire\/tr\/" \+ \(location\.hash \|\| "#katmanlar"\)\)/);
 });
+
+test('sitemap URLs carry a lastmod date from git history', async () => {
+  const sitemap = await readFile(path.join(site, 'sitemap.xml'), 'utf8');
+  const urls = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(match => match[1]);
+  assert.ok(urls.length > 0);
+  const gitAvailable = spawnSync('git', ['log', '-1', '--format=%cs'], { cwd: root, encoding: 'utf8' }).status === 0;
+  for (const entry of urls) {
+    const loc = entry.match(/<loc>([^<]+)<\/loc>/)[1];
+    const dates = [...entry.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map(match => match[1]);
+    assert.ok(dates.length <= 1, loc);
+    for (const date of dates) {
+      assert.match(date, /^\d{4}-\d{2}-\d{2}$/, loc);
+      assert.ok(!Number.isNaN(Date.parse(date)), loc);
+    }
+    if (gitAvailable) assert.equal(dates.length, 1, `${loc} has no lastmod`);
+  }
+  const tcp = urls.find(entry => entry.includes('<loc>https://zaryob.github.io/wire/tcp/</loc>'));
+  if (gitAvailable) {
+    const expected = spawnSync('git', ['log', '-1', '--format=%cs', '--', 'data/protocols/tcp.json', 'src/translations.mjs'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    if (expected) assert.match(tcp, new RegExp(`<lastmod>${expected}</lastmod>`));
+  }
+});
+
+test('indexable pages carry valid JSON-LD with the expected types', async () => {
+  const types = file => [...file.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => {
+    assert.doesNotMatch(match[1], /</, 'JSON-LD must escape <');
+    return JSON.parse(match[1]);
+  });
+  for (const [file, lang] of [['index.html', 'en'], ['tr/index.html', 'tr']]) {
+    const [website, ...rest] = types(await readFile(path.join(site, file), 'utf8'));
+    assert.equal(rest.length, 0, file);
+    assert.equal(website['@type'], 'WebSite', file);
+    assert.equal(website.inLanguage, lang);
+    assert.equal(website.url, lang === 'tr' ? 'https://zaryob.github.io/wire/tr/' : 'https://zaryob.github.io/wire/');
+    assert.deepEqual(website.author, { '@type': 'Person', name: 'Süleyman Poyraz', url: 'https://zaryob.github.io/' });
+    assert.ok(website.description);
+  }
+  for (const [file, canonical, crumbs] of [
+    ['tcp/index.html', 'https://zaryob.github.io/wire/tcp/', ['Home', 'Transport', 'TCP Header']],
+    ['tr/buses/can/analyzer/index.html', 'https://zaryob.github.io/wire/tr/buses/can/analyzer/', ['Ana sayfa', 'Veri Yolu Atlası', 'CAN Kayıt Analiz Aracı']],
+    ['kilavuz/index.html', 'https://zaryob.github.io/wire/kilavuz/', null]
+  ]) {
+    const html = await readFile(path.join(site, file), 'utf8');
+    const data = types(html);
+    const article = data.find(item => item['@type'] === 'TechArticle');
+    const breadcrumbs = data.find(item => item['@type'] === 'BreadcrumbList');
+    assert.ok(article && breadcrumbs, file);
+    assert.equal(article.url, canonical, file);
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), file);
+    assert.equal(article.isPartOf['@type'], 'WebSite');
+    assert.equal(article.author.name, 'Süleyman Poyraz');
+    assert.ok(article.headline && article.description, file);
+    const items = breadcrumbs.itemListElement;
+    assert.equal(items.at(-1).item, canonical, file);
+    items.forEach((item, index) => assert.equal(item.position, index + 1));
+    if (crumbs) assert.deepEqual(items.map(item => item.name), crumbs, file);
+  }
+  for (const file of ['404.html', 'lisanslar/index.html', 'katmanlar/index.html']) {
+    assert.doesNotMatch(await readFile(path.join(site, file), 'utf8'), /application\/ld\+json/, file);
+  }
+});
+
+test('pages share a 1200x630 social card with absolute URLs', async () => {
+  const card = await readFile(path.join(root, 'public/social-card.png'));
+  assert.equal(card.readUInt32BE(16), 1200);
+  assert.equal(card.readUInt32BE(20), 630);
+  const image = 'https://zaryob.github.io/wire/social-card.png';
+  for (const file of ['index.html', 'tr/index.html', 'tcp/index.html', 'buses/can/index.html', 'tr/kaynakca/index.html']) {
+    const html = await readFile(path.join(site, file), 'utf8');
+    assert.ok(html.includes(`<meta property="og:image" content="${image}">`), file);
+    assert.ok(html.includes('<meta property="og:image:width" content="1200">'), file);
+    assert.ok(html.includes('<meta property="og:image:height" content="630">'), file);
+    assert.match(html, /<meta property="og:image:alt" content="[^"]+">/, file);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), file);
+    assert.ok(html.includes(`<meta name="twitter:image" content="${image}">`), file);
+  }
+});
+
+test('licence pages stay out of the index and the sitemap', async () => {
+  const sitemap = await readFile(path.join(site, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /lisanslar|licenses/);
+  for (const file of ['lisanslar/index.html', 'tr/lisanslar/index.html', 'licenses/index.html']) {
+    assert.match(await readFile(path.join(site, file), 'utf8'), /<meta name="robots" content="noindex, follow">/, file);
+  }
+});
+
+test('indexable pages have distinct titles', async () => {
+  const seen = new Map();
+  for (const file of await htmlFiles(site)) {
+    const html = await readFile(file, 'utf8');
+    if (/<meta name="robots" content="noindex/.test(html)) continue;
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1] ?? file;
+    if (seen.has(title)) assert.equal(seen.get(title), canonical, `duplicate title "${title}"`);
+    seen.set(title, canonical);
+  }
+});

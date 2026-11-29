@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { root, bibliography, standards, rfcEntry, standardEntry, isRfc, refKey, verifyLayout, loadProtocols } from '../src/sources.mjs';
 import { encodeExample } from '../src/encode.mjs';
@@ -49,6 +50,43 @@ const byId = new Map(protocols.map(protocol => [protocol.id, protocol]));
 const projects = JSON.parse(await readFile(path.join(root, 'public/console-projects.json'), 'utf8'));
 const layersData = JSON.parse(await readFile(path.join(root, 'data/layers.json'), 'utf8'));
 const layersRefs = [...new Set([...layersData.refs, ...layersData.groups.flatMap(group => group.items.flatMap(item => item.refs))])];
+
+// Last-modified dates come from git: the newest commit touching a page's source files.
+// When git or the history is unavailable the date is left out rather than guessed.
+const protocolFiles = new Map();
+for (const name of (await readdir(path.join(root, 'data/protocols'))).filter(file => file.endsWith('.json'))) {
+  protocolFiles.set(JSON.parse(await readFile(path.join(root, 'data/protocols', name), 'utf8')).id, `data/protocols/${name}`);
+}
+const busSources = {
+  buses: ['src/bus-atlas.mjs'],
+  'buses/can': ['src/bus-atlas.mjs', 'src/can-tools.mjs'],
+  'buses/can/analyzer': ['src/bus-atlas.mjs', 'src/can-analyzer.mjs', 'public/bus-atlas/can-analyzer.mjs', 'public/bus-atlas/can-log.mjs'],
+  'buses/tools': ['src/bus-atlas.mjs', 'src/can-tools.mjs', 'public/bus-atlas/can-tools.mjs', 'public/bus-atlas/can-model.mjs'],
+  'buses/can/troubleshooting': ['src/bus-atlas.mjs', 'src/can-labs.mjs'],
+  'buses/can/labs': ['src/bus-atlas.mjs', 'src/can-labs.mjs']
+};
+const pageSources = id => {
+  if (id === '') return ['data/protocols', 'data/layers.json', 'src/translations.mjs'];
+  if (protocolFiles.has(id)) return [protocolFiles.get(id), 'src/translations.mjs'];
+  if (busSources[id]) return busSources[id];
+  if (id === 'kaynakca') return ['sources/bibliography.json', 'sources/standards.json'];
+  if (id === 'kilavuz' || id === 'yontem') return ['scripts/build.mjs'];
+  return [];
+};
+const lastmodCache = new Map();
+function lastmod(id) {
+  if (lastmodCache.has(id)) return lastmodCache.get(id);
+  let date = '';
+  const files = pageSources(id);
+  if (files.length) {
+    try {
+      date = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch { date = ''; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
+  }
+  lastmodCache.set(id, date);
+  return date;
+}
 
 const encoded = new Map();
 function example(id) {
@@ -332,7 +370,50 @@ function suiteFooter(lang, isBusPage) {
   return `<footer class="suite-footer" id="site-footer"><div class="suite-footer__inner"><p class="suite-footer__prompt" aria-hidden="true"><span class="suite-footer__host">zaryob</span>:~/wire $ <span class="suite-footer__cmd">ls -F</span></p><div class="suite-footer__cols">${site}${suite}${contact}</div><div class="suite-footer__legal"><span>${legalLine1}</span><span>${legalLine2}</span></div></div></footer>`;
 }
 
-function page({ id, title, description, body, hero = '', indexable = true, className = '', pageTitle = '', layer = '', lang = 'en', stylesheet = '' }) {
+const author = { '@type': 'Person', name: 'Süleyman Poyraz', url: `${origin}/` };
+const socialImage = `${origin}${asset('social-card.png')}`;
+const jsonLdScript = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+// Structured data: WebSite for the home pages, TechArticle and a BreadcrumbList
+// mirroring the visible location trail for protocol and reference pages.
+function structuredData({ id, title, description, layer, lang }) {
+  const isTr = lang === 'tr';
+  const home = canonicalUrl('', lang);
+  const website = { '@type': 'WebSite', name: 'wire', url: home, inLanguage: lang };
+  if (id === '') {
+    return [jsonLdScript({ '@context': 'https://schema.org', ...website, description, author })];
+  }
+  const crumbs = [[isTr ? 'Ana sayfa' : 'Home', home]];
+  if (busIds.includes(id)) {
+    if (id !== 'buses') crumbs.push([isTr ? 'Veri Yolu Atlası' : 'Bus Atlas', canonicalUrl('buses', lang)]);
+  } else if (layer) {
+    crumbs.push([layerName(layer, lang), `${home}#tcpip-${layerKey(layer)}`]);
+  }
+  crumbs.push([title, canonicalUrl(id, lang)]);
+  const modified = lastmod(id);
+  return [
+    jsonLdScript({
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: title,
+      description,
+      url: canonicalUrl(id, lang),
+      mainEntityOfPage: canonicalUrl(id, lang),
+      inLanguage: lang,
+      ...(modified ? { dateModified: modified } : {}),
+      author,
+      image: socialImage,
+      isPartOf: website
+    }),
+    jsonLdScript({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item }))
+    })
+  ];
+}
+
+function page({ id, title, description, body, hero = '', indexable = true, noindex = false, className = '', pageTitle = '', layer = '', lang = 'en', stylesheet = '' }) {
   const isTr = lang === 'tr';
   const isBusPage = busIds.includes(id);
   const fullTitle = id === ''
@@ -343,12 +424,17 @@ function page({ id, title, description, body, hero = '', indexable = true, class
   const altTr = canonicalUrl(id, 'tr');
   const routeEn = url(id, 'en');
   const routeTr = url(id, 'tr');
+  const imageAlt = isTr
+    ? 'wire — Ağ protokolü başlıkları, bit bit; her alan RFC’sine ya da standardına karşı denetlenir.'
+    : 'wire — Network protocol headers, bit by bit; every field checked against its RFC or standard.';
+  const social = `<meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(fullTitle)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="${socialImage}"><meta name="twitter:image:alt" content="${e(imageAlt)}">`;
+  const ld = indexable && !noindex ? structuredData({ id, title: id === '' ? fullTitle : title, description, layer, lang }).join('') : '';
 
   return `<!doctype html>
 <html lang="${lang}" data-route-language="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#f5f3ed" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171a1f" media="(prefers-color-scheme: dark)"><meta name="description" content="${e(description)}"><title>${e(fullTitle)}</title><link rel="icon" type="image/svg+xml" href="${asset('favicon.svg')}">${indexable ? `<link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${altEn}" data-language-route="${routeEn}">
 <link rel="alternate" hreflang="tr" href="${altTr}" data-language-route="${routeTr}">
-<link rel="alternate" hreflang="x-default" href="${altEn}">` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}"><meta property="og:site_name" content="wire"><meta property="og:locale" content="${isTr ? 'tr_TR' : 'en_US'}"><meta property="og:type" content="website"><script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script><script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}">${stylesheet ? `<link rel="stylesheet" href="${asset(stylesheet)}">` : ''}<script type="module" src="${asset('app.js')}"></script></head>
+<link rel="alternate" hreflang="x-default" href="${altEn}">${noindex ? '<meta name="robots" content="noindex, follow">' : ''}` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}">${indexable ? `<meta property="og:url" content="${canonical}">` : ''}<meta property="og:site_name" content="wire"><meta property="og:locale" content="${isTr ? 'tr_TR' : 'en_US'}"><meta property="og:type" content="${id === '' ? 'website' : 'article'}">${social}${ld}<script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script><script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}">${stylesheet ? `<link rel="stylesheet" href="${asset(stylesheet)}">` : ''}<script type="module" src="${asset('app.js')}"></script></head>
 <body class="console-site wire-site${className ? ` ${className}` : ''}">${header(id, lang)}
 ${isBusPage ? '' : topbar(id, pageTitle || title, layer, lang)}
 <main id="main" tabindex="-1">${hero}<div class="wire-main">${body}</div></main>
@@ -1545,6 +1631,7 @@ function licensePage(lang = 'en') {
     title,
     pageTitle: title,
     lang,
+    noindex: true,
     description: isTr ? 'wire sitesinin, ortak temanın ve yazı tiplerinin lisansları.' : 'Licenses for wire, the shared console theme, and typography.',
     body
   });
@@ -1660,14 +1747,16 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 ${sitemapPages.map(id => {
   const enLoc = `${origin}${url(id, 'en')}`;
   const trLoc = `${origin}${url(id, 'tr')}`;
+  const date = lastmod(id);
+  const lastmodTag = date ? `\n    <lastmod>${date}</lastmod>` : '';
   return `  <url>
-    <loc>${enLoc}</loc>
+    <loc>${enLoc}</loc>${lastmodTag}
     <xhtml:link rel="alternate" hreflang="en" href="${enLoc}" />
     <xhtml:link rel="alternate" hreflang="tr" href="${trLoc}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${enLoc}" />
   </url>
   <url>
-    <loc>${trLoc}</loc>
+    <loc>${trLoc}</loc>${lastmodTag}
     <xhtml:link rel="alternate" hreflang="en" href="${enLoc}" />
     <xhtml:link rel="alternate" hreflang="tr" href="${trLoc}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${enLoc}" />
