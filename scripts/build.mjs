@@ -4,7 +4,7 @@ import path from 'node:path';
 import { root, bibliography, standards, rfcEntry, standardEntry, isRfc, refKey, verifyLayout, loadProtocols } from '../src/sources.mjs';
 import { encodeExample } from '../src/encode.mjs';
 import { busIds, busPage, busSearch } from '../src/bus-atlas.mjs';
-import { englishTitles, englishSummaries, layerNames, osiDescriptionsEn, groupTitlesEn } from '../src/translations.mjs';
+import { englishTitles, englishSummaries, englishNames, layerNames, osiDescriptionsEn, groupTitlesEn, commonNamesEn, layoutNotesEn, sourceUseEn, checkNameEn } from '../src/translations.mjs';
 
 const out = path.join(root, '_site');
 const base = (process.env.SITE_BASEURL ?? '/wire').replace(/\/+$/, '');
@@ -35,7 +35,10 @@ const layerKey = layer => {
 };
 
 const layerName = (layer, lang = 'en') => layerNames[lang]?.[layerKey(layer)] ?? layer;
-const protocolTitle = (protocol, lang = 'en') => lang === 'tr' ? protocol.title : (englishTitles[protocol.id] || `${protocol.name} Header`);
+const protocolName = (protocol, lang = 'en') => lang === 'tr' ? protocol.name : (englishNames[protocol.id] ?? protocol.name);
+const sourceUse = (entry, lang = 'en') => lang === 'tr' ? entry.use : sourceUseEn[entry.number ?? entry.id];
+const andEn = text => text.replace(/\bve\b/g, 'and');
+const protocolTitle = (protocol, lang = 'en') => lang === 'tr' ? protocol.title : (englishTitles[protocol.id] || `${protocolName(protocol, 'en')} Header`);
 const protocolSummary = (protocol, lang = 'en') => lang === 'tr' ? (protocol.summary_tr || protocol.summary) : (protocol.summary_en || englishSummaries[protocol.id] || protocol.summary);
 const protocolNotes = (protocol, lang = 'en') => lang === 'tr' ? (protocol.notes_tr || protocol.notes || []) : (protocol.notes_en || protocol.notes || []);
 const protocolExampleNote = (protocol, lang = 'en') => {
@@ -148,7 +151,7 @@ const rangeText = (range, lang = 'en') => {
   if (range === 'i') return 'variable-length integer';
   if (range === '..') return 'any length';
   const bounds = range.match(/^(\d*)\.\.(\d*)$/);
-  if (!bounds) return range;
+  if (!bounds) return range.replace('değişken', 'variable').replace('sekizli', 'octets');
   if (bounds[1] && bounds[2]) return `${bounds[1]}–${bounds[2]} bits`;
   return bounds[1] ? `at least ${bounds[1]} bits` : `at most ${bounds[2]} bits`;
 };
@@ -214,7 +217,7 @@ function verifiedNote(protocol, lang = 'en') {
       ? `This build read the standard's text from a licensed copy${layout.mib ? ', and MIB modules from their own files' : ''}.`
       : `This build lacked the text; comparison was performed on a licensed copy on ${e(layout.checked.date)} and recorded in the data file. The build validates data against this record.`;
     const mib = layout.mib ? ` In addition, ${check.mibItems.length} checks are performed against MIB modules in clause ${e(entry.mib.clause)} (${entry.mib.files.map(item => e(item.module)).join(', ')}).` : '';
-    return `<p class="verified">Field widths (<code>${found}</code> bits), ${layout.method === 'lldp' ? 'type numbers, and values' : 'values'} were compared against ${refs}. Because standard figures are not fully textual in PDF, layout is extracted from clauses providing the same data in prose and tables: ${e(check.items.map(item => item.what).join('; '))}.${mib} ${e(entry.short)} text is licensed and not included in this repository. ${how} SHA-256 digest of the copy used: <code>${e(layout.checked.sha256.slice(0, 16))}…</code>.</p>`;
+    return `<p class="verified">Field widths (<code>${found}</code> bits), ${layout.method === 'lldp' ? 'type numbers, and values' : 'values'} were compared against ${refs}. Because standard figures are not fully textual in PDF, layout is extracted from clauses providing the same data in prose and tables: ${e(check.items.map(item => checkNameEn(item.what)).join('; '))}.${mib} ${e(entry.short)} text is licensed and not included in this repository. ${how} SHA-256 digest of the copy used: <code>${e(layout.checked.sha256.slice(0, 16))}…</code>.</p>`;
   }
   if (layout.kind === 'ieee') {
     const entry = standardEntry(layout.std);
@@ -231,7 +234,7 @@ function verifiedNote(protocol, lang = 'en') {
       const how = check.source === 'text'
         ? 'This build read the MIB files.'
         : `This build lacked MIB files; comparison was performed on ${e(layout.mib.checked.date)} and recorded in the data file. The build checks data against this record.`;
-      return `<p class="verified verified--manual"><strong>Partially verified.</strong> This protocol is defined in ${ref}; the standard body text was not read, so layout details such as TLV ordering and type numbers are not verified. However, MIB modules published in clause ${e(entry.mib.clause)} (${entry.mib.files.map(item => e(item.module)).join(', ')}) were read and verified: ${e(check.partial.map(item => item.what).join('; '))}. ${how}</p>`;
+      return `<p class="verified verified--manual"><strong>Partially verified.</strong> This protocol is defined in ${ref}; the standard body text was not read, so layout details such as TLV ordering and type numbers are not verified. However, MIB modules published in clause ${e(entry.mib.clause)} (${entry.mib.files.map(item => e(item.module)).join(', ')}) were read and verified: ${e(check.partial.map(item => checkNameEn(item.what)).join('; '))}. ${how}</p>`;
     }
     return `<p class="verified verified--manual"><strong>Not machine-verified, source not read.</strong> This protocol is defined in ${ref}, but the standard text was not read and no RFC draws its fields. Field names, widths (<code>${found}</code> bits), and value tables were authored from general knowledge; not compared against primary source text.</p>`;
   }
@@ -244,7 +247,7 @@ function verifiedNote(protocol, lang = 'en') {
     : layout.kind === 'figure' ? ' (numbers in bits; i: variable-length integer, a..b: range in bits). Fields with a range are sized for this example and must fall within that range'
     : layout.kind === 'struct' || layout.kind === 'ssh' ? ' (numbers in bits; var: length computed from another field). Variable fields are sized for this example'
     : ' bits';
-  return `<p class="verified">Field widths were verified against ${refs}${label} during build: <code>${found}</code>${unit}.${layout.note ? ` ${e(layout.note)}` : ''}</p>`;
+  return `<p class="verified">Field widths were verified against ${refs}${label} during build: <code>${found}</code>${unit}.${layout.note ? ` ${e(layoutNotesEn[protocol.id])}` : ''}</p>`;
 }
 
 function header(current, lang = 'en') {
@@ -640,7 +643,7 @@ function protocolPage(protocol, lang = 'en') {
   if (subProto) {
     legendItems.push(`<div class="hex-legend__item">
       <span class="hex-legend__swatch hex-legend__swatch--sub hex-legend__swatch--${subLayer}" aria-hidden="true"></span>
-      <span>${isTr ? `Sarmalanmış ${e(subProto.name)} başlığı (${subHeaderLen} sekizli)` : `Encapsulated ${e(subProto.name)} header (${subHeaderLen} octets)`}</span>
+      <span>${isTr ? `Sarmalanmış ${e(subProto.name)} başlığı (${subHeaderLen} sekizli)` : `Encapsulated ${e(protocolName(subProto, 'en'))} header (${subHeaderLen} octets)`}</span>
     </div>`);
     const remaining = bytes.length - (fieldsLength + subHeaderLen);
     if (remaining > 0) {
@@ -701,7 +704,7 @@ function protocolPage(protocol, lang = 'en') {
     const values = valuesList ? `<dl class="field-values">${valuesList.map(([value, label]) => `<div><dt>${e(value)}</dt><dd>${e(label)}</dd></div>`).join('')}</dl>` : '';
     const nameHtml = isTr
       ? `${e(fieldLabel(field))}${field.label ? `<small class="field-source-name" lang="en">${e(field.name)}</small>` : ''}`
-      : `${e(field.name)}${field.label ? `<small class="field-source-name" lang="tr">${e(field.label)}</small>` : ''}`;
+      : e(field.name);
     return `<tr id="f-${field.key}" data-field="${field.key}" tabindex="0" role="row"><th scope="row" role="rowheader">${nameHtml}</th><td class="num" role="cell" data-label="${columns[1]}">${position}</td><td class="num" role="cell" data-label="${columns[2]}">${e(widthText(field, lang))}</td><td class="num" role="cell" data-label="${columns[3]}"><code>${e(exampleValue(field, range, bytes))}</code></td><td role="cell" data-label="${columns[4]}"><p>${e(fieldDesc(field, lang))}</p>${values}<p class="field-ref">${refLink(field.ref, lang)}</p></td></tr>`;
   }).join('');
 
@@ -709,7 +712,7 @@ function protocolPage(protocol, lang = 'en') {
   const prevLabel = isTr ? '← Önceki' : '← Previous';
   const nextLabel = isTr ? 'Sonraki →' : 'Next →';
   const neighborNavLabel = isTr ? 'Önceki ve sonraki protokol' : 'Previous and next protocol';
-  const neighbor = (item, label) => item ? `<a href="${url(item.id, lang)}"><small>${label}</small>${e(item.name)}</a>` : '<span></span>';
+  const neighbor = (item, label) => item ? `<a href="${url(item.id, lang)}"><small>${label}</small>${e(protocolName(item, lang))}</a>` : '<span></span>';
 
   const pageDesc = protocolSummary(protocol, lang);
   const notes = protocolNotes(protocol, lang);
@@ -853,10 +856,10 @@ ${stats}
     const ips = layersData.ips.find(item => item.wire === layer);
     const key = layerKey(layer);
     const heading = isTr ? `${e(layer)} katmanı` : `${e(layerName(layer, 'en'))} layer`;
-    return `<section class="layer layer--${key}" id="tcpip-${key}" aria-labelledby="layer-${key}"><h2 id="layer-${key}" class="layer-heading layer-heading--${key}"><span class="layer-heading__indicator" aria-hidden="true"></span>${heading} <span class="layer-heading__note">OSI ${e(ips.osi)}</span></h2><ul class="protocol-list protocol-list--compact">${protocols.filter(protocol => protocol.layer === layer).map(protocol => {
+    return `<section class="layer layer--${key}" id="tcpip-${key}" aria-labelledby="layer-${key}"><h2 id="layer-${key}" class="layer-heading layer-heading--${key}"><span class="layer-heading__indicator" aria-hidden="true"></span>${heading} <span class="layer-heading__note">OSI ${e(isTr ? ips.osi : andEn(ips.osi))}</span></h2><ul class="protocol-list protocol-list--compact">${protocols.filter(protocol => protocol.layer === layer).map(protocol => {
       const searchTerms = isTr
         ? `${protocol.name} ${protocol.title} ${protocolSummary(protocol, 'tr')} ${protocolNotes(protocol, 'tr').join(' ')} ${protocol.fields.map(fieldSearchNames).join(' ')} ${protocol.refs.join(' ')}`.toLocaleLowerCase('tr')
-        : `${protocol.name} ${protocolTitle(protocol, 'en')} ${protocolSummary(protocol, 'en')} ${protocolNotes(protocol, 'en').join(' ')} ${protocol.fields.map(fieldSearchNames).join(' ')} ${protocol.refs.join(' ')}`.toLocaleLowerCase('en');
+        : `${protocolName(protocol, 'en')} ${protocolTitle(protocol, 'en')} ${protocolSummary(protocol, 'en')} ${protocolNotes(protocol, 'en').join(' ')} ${protocol.fields.map(fieldSearchNames).join(' ')} ${protocol.refs.join(' ')}`.toLocaleLowerCase('en');
       return `<li class="protocol-card protocol-card--compact protocol-card--${key}" data-layer="${key}" data-search="${e(searchTerms)}"><p class="protocol-card__path">~/wire/${e(protocol.id)}</p><h3><a href="${url(protocol.id, lang)}">${e(protocolTitle(protocol, lang))}</a></h3></li>`;
     }).join('')}</ul></section>`;
   }).join('')}
@@ -885,7 +888,7 @@ const layersRef = (number, lang = 'en') => (isRfc(number) ? `<a href="${url('kay
 
 function layersSection(lang = 'en') {
   const isTr = lang === 'tr';
-  const pageLink = id => `<a href="${url(id, lang)}">${e(byId.get(id).name)}</a>`;
+  const pageLink = id => `<a href="${url(id, lang)}">${e(protocolName(byId.get(id), lang))}</a>`;
   const ref = num => layersRef(num, lang);
 
   const chain = [];
@@ -906,12 +909,12 @@ function layersSection(lang = 'en') {
   const osiRows = layersData.osi.map(layer => {
     const desc = isTr ? layer.desc : (osiDescriptionsEn[layer.number] || layer.desc);
     const wireEquiv = layer.wire ? `<a href="#tcpip-${layerKey(layer.wire)}">${e(layerName(layer.wire, lang))}</a>` : '—';
-    const layerHeading = isTr ? `<strong>${e(layer.tr)}</strong><br><span class="small" lang="en">${e(layer.name)}</span>` : `<strong>${e(layer.name)}</strong><br><span class="small" lang="tr">${e(layer.tr)}</span>`;
+    const layerHeading = isTr ? `<strong>${e(layer.tr)}</strong><br><span class="small" lang="en">${e(layer.name)}</span>` : `<strong>${e(layer.name)}</strong>`;
     return `<tr id="osi-${layer.number}"><th scope="row">${layer.number}</th><td>${layerHeading}</td><td>${e(desc)}</td><td>${wireEquiv}</td></tr>`;
   }).join('');
 
   const groups = layersData.groups.map(group => {
-    const groupTitle = isTr ? group.title : (groupTitlesEn[group.title] || group.title);
+    const groupTitle = isTr ? group.title : groupTitlesEn[group.title];
     const countNote = isTr ? `${group.items.length} özet` : `${group.items.length} summaries`;
     return `<details class="layers-group"><summary id="group-${e(group.title)}">${e(groupTitle)} <span class="small">${countNote}</span></summary><dl class="layers-summary">${group.items.map(item => {
       const textBadge = item.text ? (isTr ? ' <span class="small">metin tabanlı</span>' : ' <span class="small">text-based</span>') : '';
@@ -922,7 +925,7 @@ function layersSection(lang = 'en') {
         ? `wire: ${item.pages.map(pageLink).join(', ')}`
         : (isTr ? 'wire’da başlık sayfası yok: metin tabanlı komutlar ve yanıtlarla çalışır.' : 'no header page in wire: operates via text commands and responses.');
       const sourceNote = isTr ? `Kaynak: ${item.refs.map(ref).join(', ')}` : `Source: ${item.refs.map(ref).join(', ')}`;
-      return `<div><dt><strong>${e(item.name)}</strong> <a class="layer-badge layer-badge--${layerKey(item.layer)}" href="#tcpip-${layerKey(item.layer)}">${e(layerName(item.layer, lang))}</a>${textBadge}</dt><dd><p>${e(itemSummary)}</p><p class="small">${portNote}${wireNote} · ${sourceNote}</p></dd></div>`;
+      return `<div><dt><strong>${e(isTr ? item.name : (commonNamesEn[item.name] ?? item.name))}</strong> <a class="layer-badge layer-badge--${layerKey(item.layer)}" href="#tcpip-${layerKey(item.layer)}">${e(layerName(item.layer, lang))}</a>${textBadge}</dt><dd><p>${e(itemSummary)}</p><p class="small">${portNote}${wireNote} · ${sourceNote}</p></dd></div>`;
     }).join('')}</dl></details>`;
   }).join('');
 
@@ -1460,7 +1463,7 @@ ${articleContent}
 function bibliographyPage(lang = 'en') {
   const isTr = lang === 'tr';
   const citedBy = ref => protocols.filter(protocol => protocol.refs.includes(ref));
-  const pages = ref => [...citedBy(ref).map(protocol => `<a href="${url(protocol.id, lang)}">${e(protocol.name)}</a>`), ...(layersRefs.includes(ref) ? [`<a href="${url('', lang)}#${isTr ? 'katmanlar' : 'layers'}">${isTr ? 'Ana sayfa: Katmanlar' : 'Home: Layers'}</a>`] : [])].join(', ') || '—';
+  const pages = ref => [...citedBy(ref).map(protocol => `<a href="${url(protocol.id, lang)}">${e(protocolName(protocol, lang))}</a>`), ...(layersRefs.includes(ref) ? [`<a href="${url('', lang)}#${isTr ? 'katmanlar' : 'layers'}">${isTr ? 'Ana sayfa: Katmanlar' : 'Home: Layers'}</a>`] : [])].join(', ') || '—';
   const list = values => values.length ? values.map(value => e(value.replace(/^RFC0*/, 'RFC '))).join(', ') : '—';
 
   const eyebrow = isTr
@@ -1526,10 +1529,10 @@ function bibliographyPage(lang = 'en') {
       : 'Bibliographic citations, links, and SHA-256 digests for all RFC and standard specifications backing wire.',
     body: `
 <header class="page-header"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${lead}</p></header>
-<ol class="bibliography">${bibliography.entries.map(entry => `<li id="rfc${entry.number}"><h2>RFC ${entry.number}</h2><p class="citation">${citation(entry)} <a href="${e(entry.url)}">${e(entry.url.replace('https://', ''))}</a></p><dl><div><dt>${labels.status}</dt><dd>${e(entry.status)}</dd></div><div><dt>${labels.doi}</dt><dd><a href="https://doi.org/${e(entry.doi)}">${e(entry.doi)}</a></dd></div><div><dt>${labels.obsoletes}</dt><dd>${list(entry.obsoletes)}</dd></div><div><dt>${labels.obsoletedBy}</dt><dd>${list(entry.obsoleted_by)}</dd></div><div><dt>${labels.updates}</dt><dd>${list(entry.updated_by)}</dd></div><div><dt>${labels.use}</dt><dd>${e(entry.use)}</dd></div><div><dt>${labels.citing}</dt><dd>${pages(entry.number)}</dd></div><div><dt>${labels.sha256}</dt><dd><code>${entry.sha256}</code> (${entry.bytes} ${isTr ? 'sekizli' : 'octets'})</dd></div></dl></li>`).join('')}</ol>
+<ol class="bibliography">${bibliography.entries.map(entry => `<li id="rfc${entry.number}"><h2>RFC ${entry.number}</h2><p class="citation">${citation(entry)} <a href="${e(entry.url)}">${e(entry.url.replace('https://', ''))}</a></p><dl><div><dt>${labels.status}</dt><dd>${e(entry.status)}</dd></div><div><dt>${labels.doi}</dt><dd><a href="https://doi.org/${e(entry.doi)}">${e(entry.doi)}</a></dd></div><div><dt>${labels.obsoletes}</dt><dd>${list(entry.obsoletes)}</dd></div><div><dt>${labels.obsoletedBy}</dt><dd>${list(entry.obsoleted_by)}</dd></div><div><dt>${labels.updates}</dt><dd>${list(entry.updated_by)}</dd></div><div><dt>${labels.use}</dt><dd>${e(sourceUse(entry, lang))}</dd></div><div><dt>${labels.citing}</dt><dd>${pages(entry.number)}</dd></div><div><dt>${labels.sha256}</dt><dd><code>${entry.sha256}</code> (${entry.bytes} ${isTr ? 'sekizli' : 'octets'})</dd></div></dl></li>`).join('')}</ol>
 <h2 id="standartlar">${labels.nonRfcTitle}</h2>
 <p>${labels.nonRfcIntro}</p>
-<ol class="bibliography">${standards.entries.map(entry => `<li id="${e(entry.id)}"><h2>${e(entry.short)}</h2><p class="citation">${standardCitation(entry)} <a href="${e(entry.url)}">${e(entry.url.replace('https://', ''))}</a></p><dl><div><dt>${labels.publisher}</dt><dd>${e(entry.publisher)}</dd></div>${entry.isbn ? `<div><dt>${labels.isbn}</dt><dd>${e(entry.isbn)}</dd></div>` : ''}<div><dt>${labels.use}</dt><dd>${e(entry.use)}</dd></div><div><dt>${labels.citing}</dt><dd>${pages(entry.id)}</dd></div><div><dt>${labels.verification}</dt><dd>${getVerificationText(entry)}</dd></div></dl></li>`).join('')}</ol>`
+<ol class="bibliography">${standards.entries.map(entry => `<li id="${e(entry.id)}"><h2>${e(entry.short)}</h2><p class="citation">${standardCitation(entry)} <a href="${e(entry.url)}">${e(entry.url.replace('https://', ''))}</a></p><dl><div><dt>${labels.publisher}</dt><dd>${e(entry.publisher)}</dd></div>${entry.isbn ? `<div><dt>${labels.isbn}</dt><dd>${e(entry.isbn)}</dd></div>` : ''}<div><dt>${labels.use}</dt><dd>${e(sourceUse(entry, lang))}</dd></div><div><dt>${labels.citing}</dt><dd>${pages(entry.id)}</dd></div><div><dt>${labels.verification}</dt><dd>${getVerificationText(entry)}</dd></div></dl></li>`).join('')}</ol>`
   });
 }
 
@@ -1560,7 +1563,7 @@ function methodPage(lang = 'en') {
         ? `<strong>Doğrulanmadı</strong>: ${refLink({ std: protocol.layout.std }, 'tr')} metni okunmadı`
         : `<strong>Unverified</strong>: ${refLink({ std: protocol.layout.std }, 'en')} text not read`;
     }
-    return `<tr><th scope="row"><a href="${url(protocol.id, lang)}">${e(protocol.name)}</a></th><td>${layoutText}</td><td><code>${(checks.get(protocol.id).widths ?? checks.get(protocol.id).found).join(' · ')}</code></td></tr>`;
+    return `<tr><th scope="row"><a href="${url(protocol.id, lang)}">${e(protocolName(protocol, lang))}</a></th><td>${layoutText}</td><td><code>${(checks.get(protocol.id).widths ?? checks.get(protocol.id).found).join(' · ')}</code></td></tr>`;
   }).join('');
 
   if (isTr) {
@@ -1694,7 +1697,7 @@ await save('search.json', JSON.stringify([
   ...protocols.map(protocol => ({
     title: protocolTitle(protocol, 'en'),
     description: protocolSummary(protocol, 'en'),
-    text: `${protocol.name} ${protocolSummary(protocol, 'en')} ${protocolNotes(protocol, 'en').join(' ')} ${protocol.fields.map(f => `${f.name} ${fieldDesc(f, 'en')}`).join(' ')} ${protocol.refs.join(' ')}`,
+    text: `${protocolName(protocol, 'en')} ${protocolSummary(protocol, 'en')} ${protocolNotes(protocol, 'en').join(' ')} ${protocol.fields.map(f => `${f.name} ${fieldDesc(f, 'en')}`).join(' ')} ${protocol.refs.join(' ')}`,
     url: `${protocol.id}/`,
     type: 'wire/',
     lang: 'en'
@@ -1710,7 +1713,7 @@ await save('search.json', JSON.stringify([
   {
     title: 'Layers: OSI and TCP/IP',
     description: 'OSI and TCP/IP layers, wire protocol layers, and summaries of common protocols.',
-    text: `osi tcp/ip layer application presentation session transport network data link physical ${layersData.groups.flatMap(group => group.items.map(item => `${item.name} ${item.summary_en || item.summary}`)).join(' ')}`,
+    text: `osi tcp/ip layer application presentation session transport network data link physical ${layersData.groups.flatMap(group => group.items.map(item => `${commonNamesEn[item.name] ?? item.name} ${item.summary_en || item.summary}`)).join(' ')}`,
     url: '#layers',
     type: 'wire/',
     lang: 'en'

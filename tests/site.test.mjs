@@ -104,7 +104,7 @@ test('translated field names appear in diagrams, tables and both search indexes'
   // English edition
   const tcpEn = await readFile(path.join(site, 'tcp/index.html'), 'utf8');
   assert.match(tcpEn, /data-field="sport"><span>Source Port<\/span>/);
-  assert.match(tcpEn, /role="rowheader">Source Port<small class="field-source-name" lang="tr">Kaynak port<\/small><\/th>/);
+  assert.match(tcpEn, /role="rowheader">Source Port<\/th>/);
   assert.match(tcpEn, /data-field="syn"><span>SYN<\/span>/);
 
   // Search index contains both languages
@@ -468,5 +468,30 @@ test('indexable pages have distinct titles', async () => {
     const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1] ?? file;
     if (seen.has(title)) assert.equal(seen.get(title), canonical, `duplicate title "${title}"`);
     seen.set(title, canonical);
+  }
+});
+
+test('English pages carry no Turkish text', async () => {
+  const { groupTitlesEn, sourceUseEn, layoutNotesEn } = await import('../src/translations.mjs');
+  const { bibliography, standards } = await import('../src/sources.mjs');
+  for (const group of layers.groups) assert.ok(groupTitlesEn[group.title], `groupTitlesEn: ${group.title}`);
+  for (const entry of [...bibliography.entries, ...standards.entries]) assert.ok(sourceUseEn[entry.number ?? entry.id], `sourceUseEn: ${entry.number ?? entry.id}`);
+  for (const protocol of protocols) if (protocol.layout.note) assert.ok(layoutNotesEn[protocol.id], `layoutNotesEn: ${protocol.id}`);
+
+  // Author names in citations and the copyright line are proper names, not Turkish prose.
+  const names = /Süleyman Poyraz|M\. Tüxen/g;
+  const turkish = /[ğşıİĞŞöüçÖÜÇ]|(?<![\p{L}\d'’./-])(?:ve|ile|veya|olarak|bir|sekizli|bayt|katman|kaynak)(?![\p{L}\d'’/-])/u;
+  const english = (await htmlFiles(site)).filter(file => !path.relative(site, file).startsWith(`tr${path.sep}`));
+  assert.ok(english.length > 60);
+  for (const file of english) {
+    const html = (await readFile(file, 'utf8'))
+      .replace(/<(script|style)[\s\S]*?<\/\1>/g, '')
+      .replace(/<option[^>]*>[^<]*<\/option>/g, '')
+      .replace(/aria-label="Language \/ Dil"/g, '')
+      .replace(names, '');
+    assert.ok(!/\slang="tr"/.test(html), `${path.relative(site, file)}: Turkish-tagged content`);
+    const visible = [...html.matchAll(/\b(?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map(match => match[1])
+      .concat(html.replace(/<[^>]+>/g, '\n').split('\n'));
+    for (const text of visible) assert.ok(!turkish.test(text), `${path.relative(site, file)}: ${text.slice(0, 120)}`);
   }
 });
