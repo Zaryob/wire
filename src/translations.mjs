@@ -136,11 +136,135 @@ export const osiDescriptionsEn = {
 };
 
 export const groupTitlesEn = {
-  'Temel İnternet ve web protokolleri': 'Core Internet and Web Protocols',
-  'Posta ve dosya aktarım protokolleri': 'Mail and File Transfer Protocols',
-  'Ağ yapılandırma, saat ve yönetim protokolleri': 'Network Configuration, Clock and Management Protocols',
-  'İletişim ve oturum denetim protokolleri': 'Communication and Session Control Protocols',
-  'Taşıma katmanı protokolleri': 'Transport Layer Protocols',
-  'Ağ katmanı protokolleri': 'Network Layer Protocols',
-  'Bağlantı katmanı protokolleri': 'Link Layer Protocols'
+  'Temel İnternet ve web protokolleri': 'Core Internet and web protocols',
+  'Dosya ve ağ yönetimi protokolleri': 'File and network management protocols',
+  'E-posta protokolleri': 'Email protocols',
+  'Ses, görüntü ve güvenlik protokolleri': 'Voice, video and security protocols',
+  'Bağlantı katmanı protokolleri': 'Link layer protocols',
+  'Ağ katmanı: denetim, yönlendirme ve güvenlik': 'Network layer: control, routing and security',
+  'Taşıma katmanı ve kaplama ağları': 'Transport layer and overlay networks'
 };
+
+// Short protocol names that are Turkish in the data; every other name is the same in both editions.
+export const englishNames = {
+  'ipv6-frag': 'IPv6 Fragment'
+};
+
+// Names in the home page's common-protocol summaries that are Turkish in data/layers.json.
+export const commonNamesEn = {
+  'IP üzerinden Ethernet': 'IP over Ethernet'
+};
+
+// English text of layout.note, keyed by protocol id.
+export const layoutNotesEn = {
+  bgp: 'The OPEN message diagram starts with a short 8-bit row, so the reader takes the widest separator line of the diagram as its ruler.',
+  ospf: 'The diagram draws the Authentication field as two separate 32-bit rows, so its width is read from the "64-bit field" definition in A.3.1.',
+  srh: 'The diagram draws Segment List[0] and defines the other entries in the same form (Segment List[0..n]); the second entry is therefore checked against the same row.',
+  srtp: 'The diagram draws the authentication tag as a single row, so its width is read from the "80-bit authentication-tag" statement in §7.5.',
+  websocket: 'The RFC diagram splits Masking-key across two rows, so its width is read from the ABNF definition in the same section.'
+};
+
+// English text of each source's "use" note, keyed by RFC number or standard id.
+export const sourceUseEn = {
+  768: 'UDP header and pseudo-header',
+  791: 'IPv4 header',
+  792: 'ICMP messages',
+  826: 'ARP packet and Ethernet transmission layer fields',
+  894: 'Carrying IP datagrams in Ethernet frames',
+  903: 'RARP packet and reverse address resolution',
+  959: 'FTP: control and data connections',
+  1035: 'DNS message header',
+  1071: 'Computing the Internet checksum',
+  1122: 'Layers of the Internet protocol suite',
+  1901: 'SNMPv2c community-based message format',
+  1939: 'POP3 mail access',
+  2131: 'DHCPv4 message format and the fixed fields shared with BOOTP',
+  2132: 'DHCP options: message type, parameter request list and end option',
+  2236: 'IGMPv2 message header and multicast membership reports',
+  2328: 'OSPFv2 packet header',
+  2474: 'Redefinition of the IPv4 TOS and IPv6 Traffic Class octet as the DS field',
+  2516: 'PPPoE packet header and the discovery and session stages',
+  2606: 'Documentation domain names used in the examples',
+  2784: 'GRE packet header and checksum',
+  3032: 'Encoding of the MPLS label stack entry',
+  3168: 'ECN in the IP and TCP headers',
+  3261: 'SIP session initiation',
+  3416: 'SNMP PDU definitions (GetRequest)',
+  3417: 'SNMP transport mappings (UDP 161/162)',
+  3550: 'RTP fixed header',
+  3551: 'RTP audio/video profile and static payload types',
+  3711: 'SRTP packet format',
+  3849: 'IPv6 documentation prefix used in the examples',
+  4251: 'SSH architecture and data types',
+  4253: 'SSH binary packet protocol',
+  4254: 'SSH connection protocol and subsystems',
+  4271: 'BGP-4 message header and OPEN message',
+  4302: 'IPsec AH header and data integrity',
+  4303: 'IPsec ESP header and trailer',
+  4340: 'DCCP packet header and congestion control',
+  4443: 'ICMPv6 messages',
+  4949: 'Layers of the OSI reference model and their comparison with the Internet protocol suite',
+  5321: 'SMTP mail transfer',
+  5398: 'AS numbers reserved for documentation (64496–64511)',
+  5462: 'Renaming of the MPLS Exp field to Traffic Class (TC)',
+  5737: 'IPv4 documentation blocks used in the examples',
+  5880: 'BFD control packet',
+  5881: 'Carrying single-hop BFD over IPv4/IPv6 and UDP',
+  5905: 'NTPv4 packet header and timestamp formats',
+  6325: 'Priority, C (DEI) and VLAN ID fields of the 802.1Q VLAN tag',
+  6455: 'WebSocket frame format',
+  7252: 'CoAP message header and the IoT request/response format',
+  7348: 'VXLAN packet header and layer 2 tunnelling format; the 802.1Q TPID and EtherType fields in the inner frame diagram',
+  8200: 'IPv6 header and IPv6 pseudo-header',
+  8415: 'DHCPv6 client/server message and options',
+  8489: 'STUN message header and the XOR-MAPPED-ADDRESS attribute',
+  8754: 'IPv6 Segment Routing Header',
+  8926: 'Geneve tunnel header',
+  9000: 'QUIC Initial packet and variable-length integers',
+  9001: 'QUIC header protection and Initial keys',
+  9051: 'IMAP4rev2 mail access',
+  9110: 'HTTP semantics; the http and https schemes',
+  9112: 'HTTP/1.1 message syntax',
+  9113: 'HTTP/2 frame header and SETTINGS frame',
+  9114: 'HTTP/3 frame format',
+  9260: 'SCTP common header and chunk format',
+  9293: 'TCP header',
+  9542: 'Documentation MAC addresses used in the examples',
+  9568: 'VRRP version 3 packet format',
+  9776: 'IGMPv3 Membership Query message',
+  9846: 'TLS 1.3 record layer',
+  'ieee-802.1q-2022': 'VLAN tag: TPID (§9.4, Table 9-1), TCI (§9.6, Figure 9-1, Table 9-2), PCP and DEI encoding (§6.9.3) and the traffic types of the priority values (§I.4, Table I-2). The text is read from a licensed copy.',
+  'ieee-802.1ab-2016': 'LLDP: LLDPDU format (§8.2), basic TLV format (§8.4, Table 8-1), mandatory TLVs (§8.5.1–8.5.4), subtype tables (Table 8-2, 8-3) and txTTL (§9.2.5.22). The text is read from a licensed copy; the MIB modules in 11.5.1 are read separately.',
+  'ieee-1588-2008': 'PTP common message header (Table 18) and Sync message (Table 26)',
+  'ms-smb2': 'SMB2 packet header (§2.2.1.2), Direct TCP transport header (§2.1) and ECHO request (§2.2.28). A Microsoft Open Specifications document; no copy is kept in the repository.'
+};
+
+// English wording of the IEEE and MS-SMB2 check names in src/sources.mjs. Names made only of
+// field names, numbers and clause references are the same in both editions.
+const checkNamesEn = {
+  'TLV tür alanları 7 bit': 'TLV type fields 7 bits',
+  'TLV uzunluk alanları 9 bit': 'TLV length fields 9 bits',
+  'Chassis ID alt türleri': 'Chassis ID subtypes',
+  'Port ID alt türleri': 'Port ID subtypes',
+  'Chassis ID 1–255 sekizli': 'Chassis ID 1–255 octets',
+  'Port ID 1–255 sekizli': 'Port ID 1–255 octets',
+  'TLV tür alanı 7 bit (§8.4.1)': 'TLV type field 7 bits (§8.4.1)',
+  'TLV uzunluk alanı 9 bit (§8.4, §8.5.1)': 'TLV length field 9 bits (§8.4, §8.5.1)',
+  'TLV tür numaraları (Table 8-1)': 'TLV type numbers (Table 8-1)',
+  'zorunlu TLV sırası (§8.2)': 'mandatory TLV order (§8.2)',
+  'bilgi dizisi uzunlukları (§8.5.2.1, §8.5.3.1, §8.5.1)': 'information string lengths (§8.5.2.1, §8.5.3.1, §8.5.1)',
+  'alt tür alanları 8 bit (Table 8-2, 8-3)': 'subtype fields 8 bits (Table 8-2, 8-3)',
+  'alt tür değerleri (Table 8-2, 8-3)': 'subtype values (Table 8-2, 8-3)',
+  'örnekteki alt türler: MAC adresi ve arayüz adı': 'subtypes in the example: MAC address and interface name',
+  'TPID 2 sekizli (§9.4)': 'TPID 2 octets (§9.4)',
+  'TCI 2 sekizli: PCP + DEI + VID (§9.6)': 'TCI 2 octets: PCP + DEI + VID (§9.6)',
+  'öncelik değerleri ve trafik türleri (Table I-2)': 'priority values and traffic types (Table I-2)',
+  'ayrılmış VID değerleri (Table 9-2)': 'reserved VID values (Table 9-2)',
+  'iç EtherType 2 sekizli (§9.4)': 'inner EtherType 2 octets (§9.4)',
+  'Direct TCP başlığı, SYNC başlığı ve ECHO isteği: adlar ve genişlikler (§2.1, §2.2.1.2, §2.2.28)': 'Direct TCP header, SYNC header and ECHO request: names and widths (§2.1, §2.2.1.2, §2.2.28)',
+  'çok sekizlili alanlar little-endian (§2.2)': 'multi-octet fields little-endian (§2.2)',
+  'StreamProtocolLength ağ sırasında (§2.1)': 'StreamProtocolLength in network order (§2.1)',
+  'StructureSize 64 ve ECHO StructureSize 4': 'StructureSize 64 and ECHO StructureSize 4',
+  'komut kodları (§2.2.1.2)': 'command codes (§2.2.1.2)'
+};
+export const checkNameEn = what => checkNamesEn[what] ?? what.replace(/(\d) bit\b/, (_, digit) => `${digit} bit${digit === '1' ? '' : 's'}`);
