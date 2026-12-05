@@ -278,7 +278,7 @@ function header(current, lang = 'en') {
     <div class="console-tools">
       <button class="console-search-open" type="button" data-console-search data-suite-root="${origin}/" data-wire-root="${url('', lang)}" aria-haspopup="dialog">
         ${search}
-        <span><span data-i18n="Search">${isTr ? 'Ara' : 'Search'}</span><span class="console-sr-only"> — <span data-i18n="Zaryob content">${isTr ? 'Zaryob içerikleri' : 'Zaryob content'}</span></span></span>${current === '' ? '' : '<kbd aria-hidden="true">/</kbd>'}
+        <span><span data-i18n="Search">${isTr ? 'Ara' : 'Search'}</span><span class="console-sr-only"> — <span data-i18n="Zaryob content">${isTr ? 'Zaryob içerikleri' : 'Zaryob content'}</span></span></span><kbd aria-hidden="true">/</kbd>
       </button>
       <label class="console-theme"><span><span data-i18n="Theme">${isTr ? 'Tema' : 'Theme'}</span></span><select id="console-theme-select" name="theme" data-console-theme aria-label="${isTr ? 'Renk teması' : 'Color theme'}" data-i18n-aria-label="Color theme"><option value="system" data-i18n="System">${isTr ? 'Sistem' : 'System'}</option><option value="dark" data-i18n="Dark">${isTr ? 'Koyu' : 'Dark'}</option><option value="light" data-i18n="Light">${isTr ? 'Açık' : 'Light'}</option></select></label>
       <label class="console-language"><span data-i18n="Language">${isTr ? 'Dil' : 'Language'}</span><select id="console-language-select" name="language" data-console-language aria-label="Language / Dil"><option value="tr" lang="tr"${isTr ? ' selected' : ''}>TR</option><option value="en" lang="en"${!isTr ? ' selected' : ''}>EN</option></select></label>
@@ -294,34 +294,32 @@ function topbar(current, title = '', layer = '', lang = 'en') {
   const layersIcon = '<svg class="button-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>';
   const bookIcon = '<svg class="button-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
 
-  let breadcrumbsHtml = `<a href="${url('', lang)}" class="home-crumb">${homeIcon}<span>${isTr ? 'Ana sayfa' : 'Home'}</span></a>`;
+  let breadcrumbsHtml = `<a href="${url('', lang)}" class="console-topbar__home">${homeIcon}<span>${isTr ? 'Ana sayfa' : 'Home'}</span></a>`;
   if (current) {
     if (layer) {
-      breadcrumbsHtml += `<span class="crumb-sep" aria-hidden="true">/</span><span>${e(layerName(layer, lang))}</span>`;
+      breadcrumbsHtml += `<span class="console-topbar__sep" aria-hidden="true">/</span><span>${e(layerName(layer, lang))}</span>`;
     }
-    breadcrumbsHtml += `<span class="crumb-sep" aria-hidden="true">/</span><strong aria-current="page">${e(title || current)}</strong>`;
+    breadcrumbsHtml += `<span class="console-topbar__sep" aria-hidden="true">/</span><strong aria-current="page">${e(title || current)}</strong>`;
   }
 
-  return `<header class="topbar">
-  <div class="topbar-left">
-    <a href="${url('', lang)}" class="button primary board-picker-btn">
-      ${gridIcon}
-      <span>${isTr ? 'Protokoller' : 'Protocols'}</span>
-      <span class="count">${protocols.length}</span>
-      <span class="console-sr-only"> — ${isTr ? 'protokol kütüphanesi' : 'protocol library'}</span>
-    </a>
-    <nav class="breadcrumbs" aria-label="${isTr ? 'Konum' : 'Location'}">
-      ${breadcrumbsHtml}
-    </nav>
-  </div>
-  <div class="topbar-right">
-    <a href="${url('buses', lang)}" class="button secondary bus-atlas-link">${isTr ? 'Veri Yolu Atlası' : 'Bus Atlas'}</a>
-    <a href="${url('', lang)}#${isTr ? 'katmanlar' : 'layers'}" class="button secondary help-btn layers-btn">
+  return `<header class="console-topbar">
+  <a href="${url('', lang)}" class="console-topbar__primary">
+    ${gridIcon}
+    <span>${isTr ? 'Protokoller' : 'Protocols'}</span>
+    <span class="console-topbar__count">${protocols.length}</span>
+    <span class="console-sr-only"> — ${isTr ? 'protokol kütüphanesi' : 'protocol library'}</span>
+  </a>
+  <nav class="console-topbar__crumbs" aria-label="${isTr ? 'Konum' : 'Location'}">
+    ${breadcrumbsHtml}
+  </nav>
+  <div class="console-topbar__links">
+    <a href="${url('buses', lang)}" class="console-topbar__link">${isTr ? 'Veri Yolu Atlası' : 'Bus Atlas'}</a>
+    <a href="${url('', lang)}#${isTr ? 'katmanlar' : 'layers'}" class="console-topbar__link">
       ${layersIcon}
       <span>${isTr ? 'Katmanlar' : 'Layers'}</span>
       <span class="console-sr-only"> — ${isTr ? 'OSI ve TCP/IP katmanları, sık kullanılan protokoller' : 'OSI and TCP/IP layers, common protocols'}</span>
     </a>
-    <a href="${url('kilavuz', lang)}" class="button secondary help-btn">
+    <a href="${url('kilavuz', lang)}" class="console-topbar__link">
       ${bookIcon}
       <span>${isTr ? 'Kılavuz' : 'Guide'}</span>
       <span class="console-sr-only"> — ${isTr ? 'nasıl kullanılır ve RFC kılavuzu' : 'how to use and RFC guide'}</span>

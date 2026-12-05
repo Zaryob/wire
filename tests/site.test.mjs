@@ -177,28 +177,29 @@ test('top bar links are named by their visible text first', async () => {
   // English
   for (const file of ['index.html', 'tcp/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    const topbar = html.slice(html.indexOf('<header class="topbar">'), html.indexOf('</header>', html.indexOf('<header class="topbar">')));
+    const topbar = html.slice(html.indexOf('<header class="console-topbar">'), html.indexOf('</header>', html.indexOf('<header class="console-topbar">')));
     assert.doesNotMatch(topbar, /aria-label="(?!Location)/, file);
-    assert.match(topbar, /<span>Protocols<\/span>\s*<span class="count">\d+<\/span>\s*<span class="console-sr-only">/);
+    assert.match(topbar, /<span>Protocols<\/span>\s*<span class="console-topbar__count">\d+<\/span>\s*<span class="console-sr-only">/);
     assert.match(topbar, /<span>Guide<\/span>\s*<span class="console-sr-only">/);
   }
 
   // Turkish
   for (const file of ['tr/index.html', 'tr/tcp/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    const topbar = html.slice(html.indexOf('<header class="topbar">'), html.indexOf('</header>', html.indexOf('<header class="topbar">')));
+    const topbar = html.slice(html.indexOf('<header class="console-topbar">'), html.indexOf('</header>', html.indexOf('<header class="console-topbar">')));
     assert.doesNotMatch(topbar, /aria-label="(?!Konum)/, file);
-    assert.match(topbar, /<span>Protokoller<\/span>\s*<span class="count">\d+<\/span>\s*<span class="console-sr-only">/);
+    assert.match(topbar, /<span>Protokoller<\/span>\s*<span class="console-topbar__count">\d+<\/span>\s*<span class="console-sr-only">/);
     assert.match(topbar, /<span>Kılavuz<\/span>\s*<span class="console-sr-only">/);
   }
 });
 
-test('the "/" hint points at the search it opens', async () => {
+test('every header search carries a key hint and "/" marks the protocol filter', async () => {
   for (const [homeFile, tcpFile] of [['index.html', 'tcp/index.html'], ['tr/index.html', 'tr/tcp/index.html']]) {
     const home = await readFile(path.join(site, homeFile), 'utf8');
     const tcp = await readFile(path.join(site, tcpFile), 'utf8');
     const headerSearch = html => html.match(/<button class="console-search-open"[\s\S]*?<\/button>/)[0];
-    assert.doesNotMatch(headerSearch(home), /<kbd[\s>]/, `${homeFile}: on the home page "/" focuses the protocol filter`);
+    // theme.js writes Ctrl/⌘ K into the header hint on every page, so the home page carries it too.
+    assert.match(headerSearch(home), /<kbd aria-hidden="true">\/<\/kbd>/);
     assert.match(home, /id="protocol-filter"[^>]*>\s*<kbd aria-hidden="true">\/<\/kbd>/);
     assert.match(headerSearch(tcp), /<kbd aria-hidden="true">\/<\/kbd>/);
   }
@@ -262,11 +263,11 @@ test('16-bit diagrams can switch to the narrower half-row column width', async (
 test('every page has exactly one breadcrumb navigation landmark', async () => {
   for (const file of await htmlFiles(site)) {
     const html = await readFile(file, 'utf8');
-    if (!html.includes('class="topbar"')) continue;
+    if (!html.includes('class="console-topbar"')) continue;
     const isTr = file.includes('/tr/');
     const label = isTr ? 'Konum' : 'Location';
     assert.equal([...html.matchAll(new RegExp(`aria-label="${label}"`, 'g'))].length, 1, path.relative(site, file));
-    assert.match(html, new RegExp(`<nav class="breadcrumbs" aria-label="${label}">`), path.relative(site, file));
+    assert.match(html, new RegExp(`<nav class="console-topbar__crumbs" aria-label="${label}">`), path.relative(site, file));
   }
 });
 
@@ -345,7 +346,7 @@ test('the home page carries the Layers section, linked from every page, and the 
 
   for (const file of ['index.html', 'tcp/index.html', 'kilavuz/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    assert.match(html, /<a href="\/wire\/#layers" class="button secondary help-btn layers-btn">/, file);
+    assert.match(html, /<a href="\/wire\/#layers" class="console-topbar__link">/, file);
     assert.doesNotMatch(html, /href="\/wire\/katmanlar\//, file);
   }
 
@@ -354,7 +355,7 @@ test('the home page carries the Layers section, linked from every page, and the 
   for (const id of ['ipv4', 'udp', 'dns', 'tls', 'ssh', 'snmp', 'smb2']) assert.ok(homeTr.includes(`href="/wire/tr/${id}/"`), `tr ${id}`);
   for (const file of ['tr/index.html', 'tr/tcp/index.html', 'tr/kilavuz/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    assert.match(html, /<a href="\/wire\/tr\/#katmanlar" class="button secondary help-btn layers-btn">/, file);
+    assert.match(html, /<a href="\/wire\/tr\/#katmanlar" class="console-topbar__link">/, file);
     assert.doesNotMatch(html, /href="\/wire\/tr\/katmanlar\//, file);
   }
 
