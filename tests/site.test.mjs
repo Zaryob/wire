@@ -144,7 +144,7 @@ test('local links and assets resolve', async () => {
   const missing = [];
   for (const file of await htmlFiles(site)) {
     const html = await readFile(file, 'utf8');
-    for (const [, target] of html.matchAll(/(?:href|src)="(\/wire\/[^"#]*)(?:#[^"]*)?"/g)) {
+    for (const [, target] of html.matchAll(/(?:href|src)="(\/wire\/[^"?#]*)(?:[?#][^"]*)?"/g)) {
       let local = path.join(site, decodeURIComponent(target.slice('/wire/'.length)));
       if (target.endsWith('/')) local = path.join(local, 'index.html');
       try { await stat(local); } catch { missing.push(`${path.relative(site, file)} → ${target}`); }

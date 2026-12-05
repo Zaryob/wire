@@ -47,6 +47,18 @@ function overview(href, isTr) {
 </section>`;
 }
 
+function learningNavigation(id, href, isTr) {
+  const stages = {
+    'buses/can': [href('buses/can/analyzer') + '?sample=periodic', 'Open sample capture', 'Örnek kaydı aç'],
+    'buses/can/analyzer': [href('buses/can/labs', 'virtual-can'), 'Virtual CAN experiment', 'Sanal CAN deneyi'],
+  };
+  const next = stages[id];
+  if (!next && id !== 'buses/can/labs') return '';
+  const route = isTr ? 'ogrenme-rotalari' : 'en/learning-routes';
+  const nextLink = next ? ` · <a href="${next[0]}">${isTr ? `Sonraki adım: ${next[2]}` : `Next step: ${next[1]}`}</a>` : '';
+  return `<nav class="bus-route" aria-label="${isTr ? 'CAN öğrenme rotası' : 'CAN learning route'}"><a href="https://zaryob.github.io/${route}/#can">${isTr ? 'Rotaya dön' : 'Back to route'}</a>${nextLink}</nav>`;
+}
+
 export function busPage(id, lang, url, asset) {
   const page = pages.find(candidate => candidate.id === id);
   const isTr = lang === 'tr';
@@ -55,14 +67,16 @@ export function busPage(id, lang, url, asset) {
   const description = isTr ? (page.render ? summariesTr[pages.indexOf(page) - 1] : 'CAN çerçeve başvurusu, kayıt analizi, etkileşimli araçlar ve SocketCAN deneyleri.') : page.description;
   const nav = pages.map(item => `<li><a href="${href(item.id)}"${item === page ? ' aria-current="page"' : ''}>${isTr ? item.navTr ?? item.tr : item.nav ?? item.title}</a></li>`).join('');
   const content = page.render ? page.render({ href, asset, lang }) : overview(href, isTr);
+  const englishContent = isTr && page.render && page.render !== canAnalyzer;
   return { id, title, description, lang, className: 'bus-atlas', stylesheet: 'bus-atlas/buses.css', body: `
     <header class="bus-heading">
       <a class="bus-back" href="${href('')}"><span aria-hidden="true">←</span> ${isTr ? 'Wire protokolleri' : 'Wire protocols'}</a>
       <h1>${title}</h1>
     </header>
     ${page.render ? `<nav class="bus-nav" aria-label="${isTr ? 'Veri Yolu Atlası' : 'Bus Atlas'}"><ul>${nav}</ul></nav>` : ''}
-    ${isTr && page.render ? '<p class="bus-hint">Bu sayfanın teknik içeriği İngilizcedir.</p>' : ''}
-    <div${isTr && page.render ? ' lang="en"' : ''} class="bus-content">${content}</div>` };
+    ${learningNavigation(id, href, isTr)}
+    ${englishContent ? '<p class="bus-hint">Bu sayfanın teknik içeriği İngilizcedir.</p>' : ''}
+    <div${englishContent ? ' lang="en"' : ''} class="bus-content">${content}</div>` };
 }
 
 export const busSearch = ['en', 'tr'].flatMap(lang => pages.map((page, index) => ({

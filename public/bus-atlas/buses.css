@@ -43,6 +43,7 @@
 }
 .bus-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .bus-nav a[aria-current="page"] { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+.bus-route { margin-bottom: 16px; }
 
 .bus-content :is(p, li, dd) { max-width: 72ch; }
 .bus-content :is(p, li, dd, h2, h3) { font-family: var(--font-prose); }
