@@ -753,7 +753,6 @@ function home(lang = 'en') {
   const verifiedRfcs = new Set(protocols.flatMap(protocol => layoutRefs(protocol).map(ref => ref.rfc))).size;
   const verifiedShare = Math.round(100 * protocols.filter(isVerified).length / protocols.length);
 
-  const heroBadge = isTr ? 'v0.1 · RFC Doğrulamalı Protokol Atlası' : 'v0.1 · RFC-Verified Protocol Atlas';
   const heroLead = isTr
     ? 'Tel üzerindeki her bit, kaynağıyla: RFC standartlarıyla doğrulanmış ağ protokolleri, başlık yerleşimleri ve etkileşimli onaltılık paket dökümleri.'
     : 'Every bit on the wire, with its source: network protocols verified against RFC standards, header layouts, and interactive hexadecimal packet dumps.';
@@ -794,10 +793,6 @@ function home(lang = 'en') {
 <div class="home-hero console-hero console-hero--wire">
   <div class="console-hero__inner">
     <div class="console-hero__copy">
-      <div class="home-badge">
-        <span class="tiny-dot" aria-hidden="true"></span>
-        <span>${heroBadge}</span>
-      </div>
       <h1 class="home-title console-hero__title">Wire</h1>
       <p class="home-lead console-hero__lead">${heroLead}</p>
 
