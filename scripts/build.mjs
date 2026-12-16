@@ -354,7 +354,7 @@ function suiteFooter(lang, isBusPage) {
     isTr ? 'Sosyal bağlantılar' : 'Social links',
     [
       '<a href="https://github.com/Zaryob" rel="me">GitHub <span aria-hidden="true">↗</span></a>',
-      '<a href="https://linkedin.com/in/suleyman_poyraz" rel="me">LinkedIn <span aria-hidden="true">↗</span></a>',
+      '<a href="https://linkedin.com/in/suleyman-poyraz" rel="me">LinkedIn <span aria-hidden="true">↗</span></a>',
       '<a href="https://medium.com/@zaryob" rel="me">Medium <span aria-hidden="true">↗</span></a>',
       `<a href="mailto:zaryob.dev@gmail.com">${isTr ? 'E-posta' : 'Email'}</a>`
     ]
