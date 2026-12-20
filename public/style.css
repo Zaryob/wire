@@ -560,3 +560,6 @@ body.is-searching .home-layers { display: none; }
 @media (max-width: 640px) {
   .layer-protocols li > a, .encap__layer > a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* Home: one line under the tagline on what the site is for. */
+.home-purpose { max-width: 70ch; margin: 12px 0 0; color: var(--ink); font-family: var(--font-prose); font-size: var(--text-base); line-height: var(--line-prose); }

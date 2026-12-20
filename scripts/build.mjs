@@ -438,10 +438,45 @@ function fitDescription(text, max = 160) {
   return `${trim(clean.lastIndexOf(' ', max - 2))}…`;
 }
 
+// The first time a page says "sekizli" (TR) or "octet" (EN), say once what it is: on the home page at the
+// first visible use, on protocol pages in the first prose paragraph (label paragraphs such as card paths
+// and eyebrows are skipped). Code, scripts and attributes are never touched.
+const OCTET_NOTE = { tr: ' (octet: 8 bit, yani bir bayt)', en: ' (octet: 8 bits, one byte)' };
+function explainOctetIn(fragment, isTr) {
+  const word = isTr ? /sekizli[a-zçğıöşü]*/i : /\boctets?\b/i;
+  const parts = fragment.split(/(<[^>]+>)/);
+  let skip = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (part.startsWith('<')) {
+      if (/^<(script|style|code|pre|svg|title)\b/i.test(part) && !part.endsWith('/>')) skip++;
+      else if (/^<\/(script|style|code|pre|svg|title)>/i.test(part)) skip = Math.max(0, skip - 1);
+      continue;
+    }
+    if (skip) continue;
+    const match = word.exec(part);
+    if (!match) continue;
+    const end = match.index + match[0].length;
+    parts[i] = part.slice(0, end) + OCTET_NOTE[isTr ? 'tr' : 'en'] + part.slice(end);
+    return parts.join('');
+  }
+  return null;
+}
+function explainOctet(html, isTr, firstVisible = false) {
+  if (firstVisible) return explainOctetIn(html, isTr) ?? html;
+  for (const m of html.matchAll(/<p\b([^>]*)>[\s\S]*?<\/p>/g)) {
+    if (/class="[^"]*(protocol-card__path|eyebrow)/.test(m[1])) continue;
+    const changed = explainOctetIn(m[0], isTr);
+    if (changed) return html.slice(0, m.index) + changed + html.slice(m.index + m[0].length);
+  }
+  return explainOctetIn(html, isTr) ?? html;
+}
+
 function page({ id, idEn = id, idTr = id, title, description, body, hero = '', indexable = true, noindex = false, className = '', pageTitle = '', layer = '', lang = 'en', stylesheet = '' }) {
   description = fitDescription(description);
   const isTr = lang === 'tr';
   const isBusPage = busIds.includes(id);
+  const explainsOctet = id === '' || className.startsWith('protocol-page--');
   const fullTitle = id === ''
     ? (isTr ? 'Wire · Ağ protokolü başlıkları, bit bit' : 'Wire · Network protocol headers, bit by bit')
     : `${title} · Wire`;
@@ -463,7 +498,7 @@ function page({ id, idEn = id, idTr = id, title, description, body, hero = '', i
 <link rel="alternate" hreflang="x-default" href="${altEn}">${noindex ? '<meta name="robots" content="noindex, follow">' : ''}` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}">${indexable ? `<meta property="og:url" content="${canonical}">` : ''}<meta property="og:site_name" content="wire"><meta property="og:locale" content="${isTr ? 'tr_TR' : 'en_US'}"><meta property="og:type" content="${id === '' ? 'website' : 'article'}">${social}${ld}<script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script><script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}">${stylesheet ? `<link rel="stylesheet" href="${asset(stylesheet)}">` : ''}<script type="module" src="${asset('app.js')}"></script></head>
 <body class="console-site wire-site${className ? ` ${className}` : ''}">${header(id, lang)}
 ${isBusPage ? '' : topbar(id, pageTitle || title, layer, lang)}
-<main id="main" tabindex="-1">${hero}<div class="wire-main">${body}</div></main>
+<main id="main" tabindex="-1">${explainsOctet ? explainOctet(`${hero}<div class="wire-main">${body}</div>`, isTr, id === '') : `${hero}<div class="wire-main">${body}</div>`}</main>
 ${suiteFooter(lang, isBusPage)}
 </body></html>`;
 }
@@ -844,6 +879,7 @@ function home(lang = 'en') {
     <div class="console-hero__copy">
       <h1 class="home-title console-hero__title">Wire</h1>
       <p class="home-lead console-hero__lead">${heroLead}</p>
+      <p class="home-purpose">${isTr ? 'Bir paket dökümünü okurken alanın ne anlama geldiğini ve hangi RFC\'den geldiğini görmek için.' : 'For reading a packet dump: what each field means and which RFC defines it.'}</p>
 
       <div class="home-search-wrap">
         <label class="home-search-box" for="protocol-filter">
