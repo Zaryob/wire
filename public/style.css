@@ -563,3 +563,5 @@ body.is-searching .home-layers { display: none; }
 
 /* Home: one line under the tagline on what the site is for. */
 .home-purpose { max-width: 70ch; margin: 12px 0 0; color: var(--ink); font-family: var(--font-prose); font-size: var(--text-base); line-height: var(--line-prose); }
+
+.layers-summary > div > dd > p { max-width: 70ch; }
