@@ -252,29 +252,29 @@ function verifiedNote(protocol, lang = 'en') {
 
 function header(current, lang = 'en') {
   const isTr = lang === 'tr';
-  const chevron = '<svg class="console-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const chevron = `<svg class="console-icon" aria-hidden="true" focusable="false"><use href="${asset('assets/console/site.svg#chevron-down')}"></use></svg>`;
   const menu = '<svg class="console-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const search = `<svg class="console-icon" aria-hidden="true" focusable="false"><use href="${asset('assets/console/site.svg#search')}"></use></svg>`;
 
   return `<a class="skip-link" href="#main">${isTr ? 'İçeriğe geç' : 'Skip to content'}</a>
 <header class="console-header"><div class="console-header__inner">
-  <div class="console-identity"><a class="console-brand" href="${origin}/" aria-label="${isTr ? 'Zaryob ana sayfa' : 'Zaryob home'}">zaryob</a><span class="console-prompt-separator" aria-hidden="true">:</span>
-    <details class="console-projects" data-console-projects><summary role="button" aria-controls="console-project-menu"><span class="console-project-path"><span class="console-prompt-separator">~/</span>wire</span><span class="console-sr-only"> — ${isTr ? 'Proje değiştir' : 'Switch project'}</span><span class="console-prompt-dollar" aria-hidden="true">$</span><span class="console-prompt-cursor" aria-hidden="true"></span>${chevron}</summary><nav class="console-project-menu" id="console-project-menu" aria-label="${isTr ? 'Zaryob projeleri' : 'Zaryob projects'}">
+  <div class="console-identity"><a class="console-brand" href="${origin}/" aria-label="${isTr ? 'Zaryob ana sayfa' : 'Zaryob home'}" data-i18n-aria-label="Zaryob home">zaryob</a><span class="console-prompt-separator" aria-hidden="true">:</span>
+    <details class="console-projects" data-console-projects><summary role="button" aria-controls="console-project-menu"><span class="console-project-path"><span class="console-prompt-separator">~/</span>wire</span><span class="console-sr-only"> — <span data-i18n="Switch project">${isTr ? 'Proje değiştir' : 'Switch project'}</span></span><span class="console-prompt-dollar" aria-hidden="true">$</span><span class="console-prompt-cursor" aria-hidden="true"></span>${chevron}</summary><nav class="console-project-menu" id="console-project-menu" aria-label="${isTr ? 'Zaryob projeleri' : 'Zaryob projects'}" data-i18n-aria-label="Zaryob projects">
       ${projects.map(project => {
         const tr = project.key === 'wire' ? url('', 'tr') : origin + (project.path_tr ?? project.path);
         const en = project.key === 'wire' ? url('', 'en') : origin + (project.path_en ?? project.path);
         const active = project.key === 'wire' ? ' aria-current="location"' : '';
         const title = isTr ? project.title : (project.title_en || project.title);
         const target = isTr ? tr : en;
-        return `<a href="${e(target)}" data-project-tr="${e(tr)}" data-project-en="${e(en)}"${active}><span>${e(title)}</span><small>${e(project.prompt)}</small></a>`;
+        return `<a href="${e(target)}" data-project-tr="${e(tr)}" data-project-en="${e(en)}"${active}><span${project.title_en ? ` data-i18n="${e(project.title_en)}"` : ''}>${e(title)}</span><small>${e(project.prompt)}</small></a>`;
       }).join('\n      ')}
     </nav></details>
   </div>
   <div class="console-header-actions">
-    <button class="console-search-compact" type="button" data-console-search-compact aria-haspopup="dialog" aria-label="${isTr ? 'Zaryob içeriklerinde ara' : 'Search Zaryob content'}">${search}</button>
-    <button type="button" class="console-menu" data-console-menu aria-label="${isTr ? 'Menüyü aç' : 'Open menu'}" aria-controls="console-navigation" aria-expanded="false">${menu}</button>
+    <button class="console-search-compact" type="button" data-console-search-compact aria-haspopup="dialog" aria-label="${isTr ? 'Zaryob içeriklerinde ara' : 'Search Zaryob content'}" data-i18n-aria-label="Search Zaryob content">${search}</button>
+    <button type="button" class="console-menu" data-console-menu aria-label="${isTr ? 'Menüyü aç' : 'Open menu'}" data-i18n-aria-label="Open menu" aria-controls="console-navigation" aria-expanded="false">${menu}</button>
   </div>
-  <nav class="console-nav" id="console-navigation" aria-label="${isTr ? 'Zaryob gezinme' : 'Zaryob navigation'}">
+  <nav class="console-nav" id="console-navigation" aria-label="${isTr ? 'Zaryob gezinme' : 'Zaryob navigation'}" data-i18n-aria-label="Zaryob navigation">
     <div class="console-tools">
       <button class="console-search-open" type="button" data-console-search data-suite-root="${origin}/" data-wire-root="${url('', lang)}" aria-haspopup="dialog">
         ${search}
@@ -297,7 +297,7 @@ function topbar(current, title = '', layer = '', lang = 'en') {
   let breadcrumbsHtml = `<a href="${url('', lang)}" class="console-topbar__home">${homeIcon}<span>${isTr ? 'Ana sayfa' : 'Home'}</span></a>`;
   if (current) {
     if (layer) {
-      breadcrumbsHtml += `<span class="console-topbar__sep" aria-hidden="true">/</span><span>${e(layerName(layer, lang))}</span>`;
+      breadcrumbsHtml += `<span class="console-topbar__sep" aria-hidden="true">/</span><a href="${url(isTr ? 'katmanlar' : 'layers', lang)}#${layerKey(layer)}">${e(layerName(layer, lang))}</a>`;
     }
     breadcrumbsHtml += `<span class="console-topbar__sep" aria-hidden="true">/</span><strong aria-current="page">${e(title || current)}</strong>`;
   }
@@ -314,7 +314,7 @@ function topbar(current, title = '', layer = '', lang = 'en') {
   </nav>
   <div class="console-topbar__links">
     <a href="${url('buses', lang)}" class="console-topbar__link">${isTr ? 'Veri Yolu Atlası' : 'Bus Atlas'}</a>
-    <a href="${url('', lang)}#${isTr ? 'katmanlar' : 'layers'}" class="console-topbar__link">
+    <a href="${url(isTr ? 'katmanlar' : 'layers', lang)}" class="console-topbar__link">
       ${layersIcon}
       <span>${isTr ? 'Katmanlar' : 'Layers'}</span>
       <span class="console-sr-only"> — ${isTr ? 'OSI ve TCP/IP katmanları, sık kullanılan protokoller' : 'OSI and TCP/IP layers, common protocols'}</span>
@@ -414,25 +414,50 @@ function structuredData({ id, title, description, layer, lang }) {
   ];
 }
 
-function page({ id, title, description, body, hero = '', indexable = true, noindex = false, className = '', pageTitle = '', layer = '', lang = 'en', stylesheet = '' }) {
+// Search results show about 160 characters of a meta description. Longer text is cut at the last
+// sentence end that fits, otherwise at the last clause boundary outside brackets (a semicolon, colon
+// or dash before a comma, then a coordinating conjunction), with an ellipsis.
+function fitDescription(text, max = 160) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  let sentence = -1, clause = -1, comma = -1, conjunction = -1, depth = 0;
+  for (let i = 0; i < max; i++) {
+    const ch = clean[i], next = clean[i + 1];
+    if (ch === '(' || ch === '[') depth++;
+    else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+    else if (depth === 0 && /[.!?]/.test(ch) && next === ' ') sentence = i + 1;
+    else if (depth === 0 && /[;:·—–]/.test(ch) && next === ' ') clause = i;
+    else if (depth === 0 && ch === ',' && next === ' ') comma = i;
+    else if (depth === 0 && ch === ' ' && /^ (and|or|ve|veya|ya da) /.test(clean.slice(i, i + 8))) conjunction = i;
+  }
+  const trim = end => clean.slice(0, end).replace(/[\s,;:·—–]+$/, '');
+  if (sentence >= 60) return trim(sentence);
+  if (clause >= 60) return `${trim(clause)}…`;
+  if (comma >= 60) return `${trim(comma)}…`;
+  if (conjunction >= 60) return `${trim(conjunction)}…`;
+  return `${trim(clean.lastIndexOf(' ', max - 2))}…`;
+}
+
+function page({ id, idEn = id, idTr = id, title, description, body, hero = '', indexable = true, noindex = false, className = '', pageTitle = '', layer = '', lang = 'en', stylesheet = '' }) {
+  description = fitDescription(description);
   const isTr = lang === 'tr';
   const isBusPage = busIds.includes(id);
   const fullTitle = id === ''
     ? (isTr ? 'Wire · Ağ protokolü başlıkları, bit bit' : 'Wire · Network protocol headers, bit by bit')
     : `${title} · Wire`;
-  const canonical = canonicalUrl(id, lang);
-  const altEn = canonicalUrl(id, 'en');
-  const altTr = canonicalUrl(id, 'tr');
-  const routeEn = url(id, 'en');
-  const routeTr = url(id, 'tr');
+  const canonical = canonicalUrl(isTr ? idTr : idEn, lang);
+  const altEn = canonicalUrl(idEn, 'en');
+  const altTr = canonicalUrl(idTr, 'tr');
+  const routeEn = url(idEn, 'en');
+  const routeTr = url(idTr, 'tr');
   const imageAlt = isTr
     ? 'wire — Ağ protokolü başlıkları, bit bit; her alan RFC’sine ya da standardına karşı denetlenir.'
     : 'wire — Network protocol headers, bit by bit; every field checked against its RFC or standard.';
   const social = `<meta property="og:image" content="${socialImage}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(fullTitle)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="${socialImage}"><meta name="twitter:image:alt" content="${e(imageAlt)}">`;
-  const ld = indexable && !noindex ? structuredData({ id, title: id === '' ? fullTitle : title, description, layer, lang }).join('') : '';
+  const ld = indexable && !noindex ? structuredData({ id: isTr ? idTr : idEn, title: id === '' ? fullTitle : title, description, layer, lang }).join('') : '';
 
   return `<!doctype html>
-<html lang="${lang}" data-route-language="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#f5f3ed" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171a1f" media="(prefers-color-scheme: dark)"><meta name="description" content="${e(description)}"><title>${e(fullTitle)}</title><link rel="icon" type="image/svg+xml" href="${asset('favicon.svg')}">${indexable ? `<link rel="canonical" href="${canonical}">
+<html lang="${lang}" data-route-language="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#f6f7f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0c0e10" media="(prefers-color-scheme: dark)"><meta name="description" content="${e(description)}"><title>${e(fullTitle)}</title><link rel="icon" type="image/svg+xml" href="${asset('favicon.svg')}">${indexable ? `<link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${altEn}" data-language-route="${routeEn}">
 <link rel="alternate" hreflang="tr" href="${altTr}" data-language-route="${routeTr}">
 <link rel="alternate" hreflang="x-default" href="${altEn}">${noindex ? '<meta name="robots" content="noindex, follow">' : ''}` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}">${indexable ? `<meta property="og:url" content="${canonical}">` : ''}<meta property="og:site_name" content="wire"><meta property="og:locale" content="${isTr ? 'tr_TR' : 'en_US'}"><meta property="og:type" content="${id === '' ? 'website' : 'article'}">${social}${ld}<script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script><script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}">${stylesheet ? `<link rel="stylesheet" href="${asset(stylesheet)}">` : ''}<script type="module" src="${asset('app.js')}"></script></head>
@@ -731,7 +756,7 @@ function protocolPage(protocol, lang = 'en') {
     description: pageDesc,
     className: `protocol-page--${myLayer}`,
     body: `
-<header class="page-header"><p class="eyebrow"><a class="layer-badge layer-badge--${myLayer}" href="${url('', lang)}#tcpip-${myLayer}">${e(layerName(protocol.layer, lang))} ${isTr ? 'katmanı' : 'layer'}</a></p><h1>${e(protoTitle)}</h1><p class="lead">${e(pageDesc)}</p><p class="small">${formatSourceText}</p></header>
+<header class="page-header"><p class="eyebrow"><a class="layer-badge layer-badge--${myLayer}" href="${url(isTr ? 'katmanlar' : 'layers', lang)}#${myLayer}">${e(layerName(protocol.layer, lang))} ${isTr ? 'katmanı' : 'layer'}</a></p><h1>${e(protoTitle)}</h1><p class="lead">${e(pageDesc)}</p><p class="small">${formatSourceText}</p></header>
 <div class="overview-grid">
   <section class="overview-grid__col" aria-labelledby="layout-title"><h2 id="layout-title">${isTr ? 'Yerleşim' : 'Layout'}</h2>${diagram(protocol, lang)}
 ${verifiedNote(protocol, lang)}</section>
@@ -789,6 +814,30 @@ function home(lang = 'en') {
       <span class="h-dim">[16]</span>   <span class="h-hot">01 01 01 01</span>  <span class="h-hot">Destination: 1.1.1.1</span>
 <span class="h-dim">      …                   12 octets payload (UDP + Data)</span>`;
 
+  const screenFields = isTr
+    ? `<li><span class="h-dim">[00]</span> <span class="h-bus">Ver: 4, IHL: 5</span> <span class="h-dim">(20 bayt)</span></li>
+        <li><span class="h-dim">[01]</span> <span class="h-dim">DSCP: CS0, ECN: Not-ECT</span></li>
+        <li><span class="h-dim">[02]</span> <span class="h-ok">Toplam Uzunluk: 32 bayt</span></li>
+        <li><span class="h-dim">[04]</span> <span class="h-dim">Kimlik: 0x1c46</span></li>
+        <li><span class="h-dim">[06]</span> <span class="h-hot">Bayraklar: [DF]</span> <span class="h-dim">Ofset: 0</span></li>
+        <li><span class="h-dim">[08]</span> <span class="h-ok">TTL: 64</span> <span class="h-dim">(64 atlama)</span></li>
+        <li><span class="h-dim">[09]</span> <span class="h-bus">Protokol: UDP (17)</span></li>
+        <li><span class="h-dim">[10]</span> <span class="h-ok">Sağlama: Doğru</span> <span class="h-dim">(RFC 1071)</span></li>
+        <li><span class="h-dim">[12]</span> <span class="h-bus">Kaynak: 192.168.1.100</span></li>
+        <li><span class="h-dim">[16]</span> <span class="h-hot">Hedef: 1.1.1.1</span></li>
+        <li><span class="h-dim">…</span> <span class="h-dim">12 sekizli yük (UDP + Veri)</span></li>`
+    : `<li><span class="h-dim">[00]</span> <span class="h-bus">Ver: 4, IHL: 5</span> <span class="h-dim">(20 bytes)</span></li>
+        <li><span class="h-dim">[01]</span> <span class="h-dim">DSCP: CS0, ECN: Not-ECT</span></li>
+        <li><span class="h-dim">[02]</span> <span class="h-ok">Total Length: 32 bytes</span></li>
+        <li><span class="h-dim">[04]</span> <span class="h-dim">ID: 0x1c46</span></li>
+        <li><span class="h-dim">[06]</span> <span class="h-hot">Flags: [DF]</span> <span class="h-dim">Offset: 0</span></li>
+        <li><span class="h-dim">[08]</span> <span class="h-ok">TTL: 64</span> <span class="h-dim">(64 hops)</span></li>
+        <li><span class="h-dim">[09]</span> <span class="h-bus">Protocol: UDP (17)</span></li>
+        <li><span class="h-dim">[10]</span> <span class="h-ok">Checksum: Valid</span> <span class="h-dim">(RFC 1071)</span></li>
+        <li><span class="h-dim">[12]</span> <span class="h-bus">Source: 192.168.1.100</span></li>
+        <li><span class="h-dim">[16]</span> <span class="h-hot">Destination: 1.1.1.1</span></li>
+        <li><span class="h-dim">…</span> <span class="h-dim">12 octets payload (UDP + Data)</span></li>`;
+
   const hero = `
 <div class="home-hero console-hero console-hero--wire">
   <div class="console-hero__inner">
@@ -811,6 +860,7 @@ function home(lang = 'en') {
         <a href="${url('ipv4', lang)}">${inspectLabel}</a>
       </figcaption>
       <div class="console-hero__screen">${screenLines}</div>
+      <ul class="console-hero__fields">${screenFields}</ul>
     </figure>
   </div>
 </div>`;
@@ -923,7 +973,7 @@ function layersSection(lang = 'en') {
   }).join('');
 
   if (isTr) {
-    return `<section class="home-layers" id="katmanlar" aria-labelledby="katmanlar-title"><span id="layers" aria-hidden="true"></span><h2 id="katmanlar-title">Katmanlar</h2><p>Ağ protokolleri üst üste çalışır: her katman, üstündeki katmanın verisini kendi başlığıyla sarar ve bir alttakine teslim eder.</p>
+    return `<section class="home-layers" id="katmanlar" aria-labelledby="katmanlar-title"><span id="layers" aria-hidden="true"></span><h2 id="katmanlar-title">Katmanlar</h2><p>Ağ protokolleri üst üste çalışır: her katman, üstündeki katmanın verisini kendi başlığıyla sarar ve bir alttakine teslim eder.</p><p class="small"><a href="${url('katmanlar', 'tr')}">Bütün protokolleri katmanlarına göre listeleyin.</a></p>
 <section aria-labelledby="encap-title"><h3 id="encap-title">Bir paketin katmanları</h3><p>wire'ın örnek paketleri birbirinin içine yerleşir. IPv4 örneği bir UDP datagramı taşır, o da bir DNS sorgusu taşır: her katman yalnızca kendi başlığını ekler ve içindekini olduğu gibi taşır. Alıcıda katmanlar ters sırayla açılır.</p>${encapsulation}<p class="small">Sekizli sayıları derleme sırasında wire'ın örneklerinden hesaplanır; Ethernet çerçevesi ve onun altındaki fiziksel ortam bu zincirde gösterilmez.</p></section>
 <section aria-labelledby="osi-title"><h3 id="osi-title">OSI başvuru modeli</h3><p>OSI modeli, ISO ve ITU-T'nin ortak standardı olan yedi katmanlı bir başvuru çerçevesidir. Katmanlar yukarıdan aşağı (7) Uygulama, (6) Sunum, (5) Oturum, (4) Taşıma, (3) Ağ, (2) Veri bağlantı ve (1) Fiziksel'dir (${ref(4949)}). Aşağıdaki açıklamalar ve İnternet protokol takımıyla eşleştirme de aynı kaynaktadır; eşleştirme yaklaşıktır.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="OSI katmanları"><table class="fields"><thead><tr><th scope="col">No</th><th scope="col">Katman</th><th scope="col">Ne yapar</th><th scope="col">wire'daki karşılığı</th></tr></thead><tbody>${osiRows}</tbody></table></div></section>
@@ -933,13 +983,49 @@ function layersSection(lang = 'en') {
   }
 
   // English
-  return `<section class="home-layers" id="layers" aria-labelledby="layers-title"><span id="katmanlar" aria-hidden="true"></span><h2 id="layers-title">Layers</h2><p>Network protocols operate in a stack: each layer encapsulates data from the layer above with its own header and passes it to the layer below.</p>
+  return `<section class="home-layers" id="layers" aria-labelledby="layers-title"><span id="katmanlar" aria-hidden="true"></span><h2 id="layers-title">Layers</h2><p>Network protocols operate in a stack: each layer encapsulates data from the layer above with its own header and passes it to the layer below.</p><p class="small"><a href="${url('layers', 'en')}">List every protocol by layer.</a></p>
 <section aria-labelledby="encap-title"><h3 id="encap-title">Layers of a packet</h3><p>wire's example packets encapsulate one another. The IPv4 example carries a UDP datagram, which in turn carries a DNS query: each layer adds only its own header and transfers its payload intact. The receiver decapsulates layers in reverse order.</p>${encapsulation}<p class="small">Octet counts are computed during build from wire's examples; the Ethernet frame and physical medium below it are omitted from this chain.</p></section>
 <section aria-labelledby="osi-title"><h3 id="osi-title">OSI reference model</h3><p>The OSI model is a 7-layer reference framework standardized jointly by ISO and ITU-T. Layers from top to bottom are (7) Application, (6) Presentation, (5) Session, (4) Transport, (3) Network, (2) Data Link, and (1) Physical (${ref(4949)}). The descriptions below and mapping to the Internet suite follow the same standard; mappings are approximate.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="OSI layers"><table class="fields"><thead><tr><th scope="col">No</th><th scope="col">Layer</th><th scope="col">Function</th><th scope="col">wire equivalent</th></tr></thead><tbody>${osiRows}</tbody></table></div></section>
 <section aria-labelledby="tcpip-title"><h3 id="tcpip-title">TCP/IP layers</h3><p>The Internet protocol suite (TCP/IP) is described in four layers in ${ref(1122)} §1.1.3: Application, Transport, Internet, and Link. According to ${ref(4949)}, no Internet standard defines a layered reference model like OSI; layers serve as an explanatory framework. The catalog above groups protocols by these four layers.</p>
 <p class="small">Layer boundaries are not always rigid. ARP operates between Link and Network; MPLS labels sit between link and IP headers; ICMP, IGMP, OSPF, and VRRP are carried directly over IP but fulfill network-layer roles; VXLAN and Geneve ride over UDP but carry link-layer frames. wire assigns protocols to the group closest to their operational role.</p></section>
 <section aria-labelledby="common-title"><h3 id="common-title">Common protocols</h3><p>Short summaries of the most common protocols encountered in everyday networking; the last three groups cover link, network, and transport layers below applications. Text-based protocols (HTTP/1.1, FTP, SMTP, POP3, IMAP, SIP) carry newline-delimited commands and responses rather than binary fields, so they are summarized here rather than having bit-level header diagrams. Every summary statement is tested against the cited source text during build.</p>${groups}</section></section>`;
+}
+
+const LAYER_SECTIONS = [
+  { key: 'application', osi: 7 },
+  { key: 'transport', osi: 4 },
+  { key: 'network', osi: 3 },
+  { key: 'link', osi: 2 },
+];
+const firstSentence = text => {
+  const value = String(text || '').trim();
+  const match = value.match(/^.*?[.!?](?=\s|$)/);
+  return match ? match[0] : value;
+};
+
+function layersPage(lang = 'en') {
+  const isTr = lang === 'tr';
+  const title = isTr ? 'Katmanlara göre protokoller' : 'Protocols by layer';
+  const description = isTr
+    ? 'wire’daki her protokolün OSI ve TCP/IP katmanına göre listesi.'
+    : 'Every wire protocol listed by its OSI and TCP/IP layer.';
+  const sections = LAYER_SECTIONS.map(({ key, osi }) => {
+    const osiEntry = layersData.osi.find(entry => entry.number === osi);
+    const desc = firstSentence(isTr ? osiEntry?.desc : osiDescriptionsEn[osi]);
+    const items = protocols
+      .filter(protocol => layerKey(protocol.layer) === key)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || protocolName(a, lang).localeCompare(protocolName(b, lang), lang))
+      .map(protocol => `<li><a href="${url(protocol.id, lang)}">${e(protocolName(protocol, lang))}</a><span class="layer-protocol-summary">${e(protocolSummary(protocol, lang))}</span></li>`)
+      .join('\n');
+    return `<section id="${key}" aria-labelledby="${key}-title"><h2 id="${key}-title">${e(layerNames[lang][key])}</h2><p class="layer-desc">${e(desc)}</p><ul class="layer-protocols">${items}</ul></section>`;
+  }).join('\n');
+  return page({
+    id: isTr ? 'katmanlar' : 'layers', idEn: 'layers', idTr: 'katmanlar',
+    title, pageTitle: title, description, lang,
+    body: `<header class="page-header"><p class="eyebrow">${isTr ? 'Katmanlar' : 'Layers'}</p><h1>${e(title)}</h1><p class="lead">${e(description)}</p></header>
+<div class="layers-list">${sections}</div>`
+  });
 }
 
 function layersRedirect(lang = 'en') {
@@ -1668,7 +1754,7 @@ for (const lang of ['en', 'tr']) {
     await save(`${prefix}${protocol.id}/index.html`, protocolPage(protocol, lang));
   }
   await save(`${prefix}kilavuz/index.html`, guidePage(lang));
-  await save(`${prefix}katmanlar/index.html`, layersRedirect(lang));
+  await save(`${prefix}${lang === 'tr' ? 'katmanlar' : 'layers'}/index.html`, layersPage(lang));
   await save(`${prefix}kaynakca/index.html`, bibliographyPage(lang));
   await save(`${prefix}yontem/index.html`, methodPage(lang));
   await save(`${prefix}lisanslar/index.html`, licensePage(lang));
@@ -1680,6 +1766,8 @@ await save('guide/index.html', guidePage('en'));
 await save('references/index.html', bibliographyPage('en'));
 await save('methodology/index.html', methodPage('en'));
 await save('licenses/index.html', licensePage('en'));
+// The old English /katmanlar/ address keeps pointing at the home-page summary; the list lives at /layers/.
+await save('katmanlar/index.html', layersRedirect('en'));
 
 await save('LICENSE.txt', await readFile(path.join(root, 'LICENSE'), 'utf8'));
 await save('.nojekyll', '');
@@ -1720,6 +1808,22 @@ await save('search.json', JSON.stringify([
     lang: 'tr'
   },
   {
+    title: 'Protocols by layer',
+    description: 'Every wire protocol listed by its OSI and TCP/IP layer.',
+    text: `layers osi tcp/ip application transport network link ${protocols.map(protocol => `${protocolName(protocol, 'en')} ${protocolSummary(protocol, 'en')}`).join(' ')}`,
+    url: 'layers/',
+    type: 'wire/',
+    lang: 'en'
+  },
+  {
+    title: 'Katmanlara göre protokoller',
+    description: 'wire’daki her protokolün OSI ve TCP/IP katmanına göre listesi.',
+    text: `katmanlar osi tcp/ip uygulama taşıma ağ bağlantı ${protocols.map(protocol => `${protocolName(protocol, 'tr')} ${protocolSummary(protocol, 'tr')}`).join(' ')}`,
+    url: 'tr/katmanlar/',
+    type: 'wire/',
+    lang: 'tr'
+  },
+  {
     title: 'Ethernet Communication Protocols, Packet Architecture, and RFC Guide',
     description: 'Detailed reference guide for Ethernet frame, VLAN, PPPoE, ARP, IPv4, IPv6, ICMP, TCP, UDP, DNS, and all core networking RFCs.',
     text: 'ethernet vlan pppoe arp rarp ndp ipv4 ipv6 icmp icmpv6 tcp udp dns dhcp rfc packet header frame checksum',
@@ -1738,6 +1842,20 @@ await save('search.json', JSON.stringify([
 ], null, 2));
 
 const sitemapPages = ['', ...protocols.map(p => p.id), ...busIds, 'kilavuz', 'yontem', 'kaynakca'];
+const layersDate = lastmod('');
+const layersLastmod = layersDate ? `\n    <lastmod>${layersDate}</lastmod>` : '';
+const layersSitemap = `  <url>
+    <loc>${origin}${url('layers', 'en')}</loc>${layersLastmod}
+    <xhtml:link rel="alternate" hreflang="en" href="${origin}${url('layers', 'en')}" />
+    <xhtml:link rel="alternate" hreflang="tr" href="${origin}${url('katmanlar', 'tr')}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${url('layers', 'en')}" />
+  </url>
+  <url>
+    <loc>${origin}${url('katmanlar', 'tr')}</loc>${layersLastmod}
+    <xhtml:link rel="alternate" hreflang="en" href="${origin}${url('layers', 'en')}" />
+    <xhtml:link rel="alternate" hreflang="tr" href="${origin}${url('katmanlar', 'tr')}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${url('layers', 'en')}" />
+  </url>`;
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemapPages.map(id => {
@@ -1758,6 +1876,7 @@ ${sitemapPages.map(id => {
     <xhtml:link rel="alternate" hreflang="x-default" href="${enLoc}" />
   </url>`;
 }).join('\n')}
+${layersSitemap}
 </urlset>`;
 
 await save('sitemap.xml', sitemapXml);

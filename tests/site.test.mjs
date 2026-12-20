@@ -69,6 +69,37 @@ test('every protocol has an English and Turkish page with alternates and RFC lin
   }
 });
 
+test('the layer list page exists in both languages and lists every protocol once', async () => {
+  const pages = [
+    ['en', path.join(site, 'layers', 'index.html'), '/wire/'],
+    ['tr', path.join(site, 'tr', 'katmanlar', 'index.html'), '/wire/tr/']
+  ];
+  for (const [lang, file, prefix] of pages) {
+    const html = await readFile(file, 'utf8');
+    for (const id of ['application', 'transport', 'network', 'link']) {
+      assert.ok(html.includes(`id="${id}"`), `${lang} layer ${id}`);
+    }
+    for (const protocol of protocols) {
+      const count = html.split(`href="${prefix}${protocol.id}/"`).length - 1;
+      assert.equal(count, 1, `${lang} ${protocol.id} appears ${count} times`);
+    }
+  }
+});
+
+test('every layer link on a protocol page resolves to the layer list', async () => {
+  for (const protocol of protocols) {
+    for (const [lang, dir] of [['en', ''], ['tr', 'tr/']]) {
+      const html = await readFile(path.join(site, dir, protocol.id, 'index.html'), 'utf8');
+      const match = html.match(/<a class="layer-badge[^"]*" href="([^"]+)"/);
+      assert.ok(match, `${lang} ${protocol.id} layer link`);
+      const [href, fragment] = match[1].split('#');
+      const target = path.join(site, href.replace(/^\/wire\//, ''), 'index.html');
+      const targetHtml = await readFile(target, 'utf8');
+      assert.ok(targetHtml.includes(`id="${fragment}"`), `${lang} ${protocol.id} -> ${match[1]}`);
+    }
+  }
+});
+
 test('shared console controls adapt to route language and follow alternate link routes', async () => {
   const listeners = [];
   const root = { lang: 'en', dataset: { routeLanguage: 'en' } };
@@ -291,8 +322,10 @@ test('anchor targets rely on the shared scroll padding and keep their highlight'
 test('sideways-scrolling tables get the edge fade used by code blocks', async () => {
   const style = await readFile(path.join(site, 'style.css'), 'utf8');
   const app = await readFile(path.join(site, 'app.js'), 'utf8');
-  assert.match(style, /\.table-scroll-fade--end \{[^}]*linear-gradient\(to left, var\(--surface\)[^}]*inset -2px 0 0 color-mix\(in srgb, var\(--accent\)/);
-  assert.match(style, /\.table-scroll-fade--start \{[^}]*linear-gradient\(to right, var\(--surface\)[^}]*inset 2px 0 0 color-mix\(in srgb, var\(--accent\)/);
+  // The accent edge is a 2px gradient layer on the fade, not a box-shadow (the suite uses none).
+  assert.match(style, /\.table-scroll-fade--end \{[^}]*color-mix\(in srgb, var\(--accent\) 55%, transparent\)\) right \/ 2px 100% no-repeat, linear-gradient\(to left, var\(--surface\)/);
+  assert.match(style, /\.table-scroll-fade--start \{[^}]*color-mix\(in srgb, var\(--accent\) 55%, transparent\)\) left \/ 2px 100% no-repeat, linear-gradient\(to right, var\(--surface\)/);
+  assert.doesNotMatch(style, /box-shadow:\s*(?!none)/);
   assert.match(app, /document\.querySelectorAll\('\.table-scroll'\)/);
   assert.match(app, /table-scroll-frame--fade-end', overflow && box\.scrollLeft < hidden - 1/);
   for (const file of ['kilavuz/index.html', 'yontem/index.html', 'tr/kilavuz/index.html', 'tr/yontem/index.html']) {
@@ -346,33 +379,36 @@ test('the home page carries the Layers section, linked from every page, and the 
 
   for (const file of ['index.html', 'tcp/index.html', 'kilavuz/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    assert.match(html, /<a href="\/wire\/#layers" class="console-topbar__link">/, file);
+    assert.match(html, /<a href="\/wire\/layers\/" class="console-topbar__link">/, file);
     assert.doesNotMatch(html, /href="\/wire\/katmanlar\//, file);
   }
+  assert.ok(homeEn.includes('href="/wire/layers/"'), 'home links the layer list');
 
   // Turkish home
   const homeTr = await readFile(path.join(site, 'tr/index.html'), 'utf8');
   for (const id of ['ipv4', 'udp', 'dns', 'tls', 'ssh', 'snmp', 'smb2']) assert.ok(homeTr.includes(`href="/wire/tr/${id}/"`), `tr ${id}`);
+  assert.ok(homeTr.includes('href="/wire/tr/katmanlar/"'), 'tr home links the layer list');
   for (const file of ['tr/index.html', 'tr/tcp/index.html', 'tr/kilavuz/index.html']) {
     const html = await readFile(path.join(site, file), 'utf8');
-    assert.match(html, /<a href="\/wire\/tr\/#katmanlar" class="console-topbar__link">/, file);
-    assert.doesNotMatch(html, /href="\/wire\/tr\/katmanlar\//, file);
+    assert.match(html, /<a href="\/wire\/tr\/katmanlar\/" class="console-topbar__link">/, file);
   }
 
   const tcpEn = await readFile(path.join(site, 'tcp/index.html'), 'utf8');
-  assert.match(tcpEn, /<a class="layer-badge layer-badge--transport" href="\/wire\/#tcpip-transport">/);
+  assert.match(tcpEn, /<a class="layer-badge layer-badge--transport" href="\/wire\/layers\/#transport">/);
 
   const tcpTr = await readFile(path.join(site, 'tr/tcp/index.html'), 'utf8');
-  assert.match(tcpTr, /<a class="layer-badge layer-badge--transport" href="\/wire\/tr\/#tcpip-transport">/);
+  assert.match(tcpTr, /<a class="layer-badge layer-badge--transport" href="\/wire\/tr\/katmanlar\/#transport">/);
 
   const old = await readFile(path.join(site, 'katmanlar/index.html'), 'utf8');
   assert.match(old, /<meta name="robots" content="noindex">/);
   assert.match(old, /location\.replace\("\/wire\/" \+ \(location\.hash \|\| "#layers"\)\)/);
-  assert.doesNotMatch(await readFile(path.join(site, 'sitemap.xml'), 'utf8'), /katmanlar/);
 
-  const oldTr = await readFile(path.join(site, 'tr/katmanlar/index.html'), 'utf8');
-  assert.match(oldTr, /<meta name="robots" content="noindex">/);
-  assert.match(oldTr, /location\.replace\("\/wire\/tr\/" \+ \(location\.hash \|\| "#katmanlar"\)\)/);
+  const listTr = await readFile(path.join(site, 'tr/katmanlar/index.html'), 'utf8');
+  for (const id of ['application', 'transport', 'network', 'link']) assert.ok(listTr.includes(`id="${id}"`), id);
+
+  const sitemap = await readFile(path.join(site, 'sitemap.xml'), 'utf8');
+  assert.match(sitemap, /<loc>https:\/\/zaryob\.github\.io\/wire\/layers\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/zaryob\.github\.io\/wire\/tr\/katmanlar\/<\/loc>/);
 });
 
 test('sitemap URLs carry a lastmod date from git history', async () => {
