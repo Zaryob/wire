@@ -25,7 +25,7 @@ jobs:
       # The RFC texts are not committed. The build downloads the ones listed in
       # sources/rfcs.json and rejects any whose sha256 differs from sources/bibliography.json.
       - name: Restore downloaded RFC texts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/rfc
           key: rfc-${{ hashFiles('sources/bibliography.json') }}
